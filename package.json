@@ -1,20 +1,20 @@
 {
   "name": "qopt-model-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Qopt Model 交互式科研网页（Cloudflare Workers 静态资源）",
+  "description": "Qopt Model 交互式科研网页（Cloudflare Pages）",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "dev": "node scripts/serve.mjs",
+    "dev:pages": "wrangler pages dev public",
     "test": "node scripts/check.mjs",
-    "deploy:dry": "cf deploy ./public --dry-run",
-    "deploy": "cf deploy ./public"
+    "deploy:dry": "node scripts/check-deploy.mjs",
+    "deploy": "wrangler pages deploy ./public --project-name=qopt-model-web --branch=main"
   },
   "devDependencies": {
-    "cf": "1.0.0-rc.2"
+    "wrangler": "4.166.0"
   }
 }
-

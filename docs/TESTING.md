@@ -24,7 +24,14 @@ npm test
 npm run deploy:dry
 ```
 
-只验证部署配置，不访问 Cloudflare API。
+本地检查 Pages 配置，不访问 Cloudflare API：
+
+- `wrangler.toml` 的项目名与输出目录。
+- 输出目录必须是 `public/`。
+- `index.html`、`404.html`、`_headers` 与核心静态资源存在。
+- 文件数不超过 20,000，单文件不超过 25 MiB。
+
+Cloudflare Pages 的 Git 集成会在推送到 `main` 后自动构建；本仓库的 GitHub Actions 只跑 `npm test` 与 `npm run deploy:dry`，不重复部署。
 
 ## 人工验收
 

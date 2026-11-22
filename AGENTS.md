@@ -12,7 +12,8 @@
 
 ## 2. 技术约束
 
-- 默认静态优先：Cloudflare Workers **assets-only**，不引入 Worker 入口、数据库或服务端 API。
+- 默认静态优先：Cloudflare Pages + GitHub 集成，`main` 分支自动生产部署，PR/其他分支生成预览部署。
+- 不引入 Worker 入口、数据库或服务端 API；`wrangler.toml` 只放 Pages 项目名与静态输出目录。
 - 如确需服务端能力，先写 ADR（`docs/ARCHITECTURE.md` 的“决策记录”），说明为什么静态方案不够，再改部署形态。
 - 运行时不依赖外部 CDN。第三方库必须 vendored 到仓库，并在 `docs/ARCHITECTURE.md` 记录来源、版本、许可证。
 - `public/_headers` 中的 CSP 默认只允许同源资源。新增外部域名必须同时改 CSP、文档和测试。
@@ -37,6 +38,7 @@ npm run deploy:dry
 ```
 
 - `npm test` 覆盖：必需文件、HTML 基本结构、本地链接完整性、无外部运行时资源、无内联脚本/样式、无密钥特征、本地 HTTP 200/404 冒烟。
+- `npm run deploy:dry` 覆盖：`wrangler.toml`、输出目录、必需文件、文件数量与单文件大小限制。
 - 修改页面后，另做人工检查：1440px 桌面、390px 窄屏、浅色/深色、键盘焦点、控制台无报错。
 - 不允许为了让测试通过而删除检查项；确需放宽时，在 `docs/TESTING.md` 写明原因和替代验证。
 
@@ -53,5 +55,6 @@ npm run deploy:dry
 - 提交身份使用全局配置（GitHub 账号 `1twol`）。
 - 提交信息使用祈使句，建议 `feat:` / `fix:` / `docs:` / `chore:` 前缀。
 - 不提交 `node_modules/`、`.cloudflare/`、`.env*`、构建产物或本地缓存。
+- 推送到 `main` 会触发 Cloudflare Pages 生产部署；推送前先通过 `npm test` 与 `npm run deploy:dry`。
 - 推送前确认 `git status` 只包含本次相关改动。
 

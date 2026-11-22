@@ -38,7 +38,7 @@ const REQUIRED_FILES = [
   "AGENTS.md",
   "CHANGELOG.md",
   "README.md",
-  "cloudflare.config.ts",
+  "wrangler.toml",
   "docs/ARCHITECTURE.md",
   "docs/CONTENT.md",
   "docs/DEPLOYMENT.md",
@@ -51,6 +51,7 @@ const REQUIRED_FILES = [
   "public/scripts/app.js",
   "public/styles/main.css",
   "scripts/check.mjs",
+  "scripts/check-deploy.mjs",
   "scripts/lib/static-server.mjs",
   "scripts/serve.mjs"
 ];
@@ -80,12 +81,24 @@ await check("package.json 元数据", async () => {
   assert(pkg.name === "qopt-model-web", "name 必须为 qopt-model-web");
   assert(pkg.private === true, "private 必须为 true");
   assert(pkg.engines?.node, "缺少 engines.node");
+  assert(pkg.devDependencies?.wrangler, "缺少 wrangler devDependency");
+  assert(!pkg.devDependencies?.cf, "不应再依赖 cf CLI");
 
-  for (const script of ["dev", "test", "deploy:dry", "deploy"]) {
+  for (const script of ["dev", "dev:pages", "test", "deploy:dry", "deploy"]) {
     assert(typeof pkg.scripts?.[script] === "string", `缺少 npm script：${script}`);
   }
 
   return pkg.name;
+});
+
+await check("wrangler.toml Pages 配置", async () => {
+  const config = await readProjectFile("wrangler.toml");
+  assert(/^\s*name\s*=\s*"qopt-model-web"\s*$/m.test(config), "name 必须为 qopt-model-web");
+  assert(
+    /^\s*pages_build_output_dir\s*=\s*"\.\/public"\s*$/m.test(config),
+    "pages_build_output_dir 必须为 ./public"
+  );
+  return "Pages + public";
 });
 
 await check("HTML 基本结构", async () => {
@@ -198,7 +211,7 @@ await check("无密钥特征", async () => {
     "AGENTS.md",
     "CHANGELOG.md",
     "package.json",
-    "cloudflare.config.ts",
+    "wrangler.toml",
     ".github/workflows/ci.yml",
     "docs/ARCHITECTURE.md",
     "docs/CONTENT.md",
@@ -209,6 +222,7 @@ await check("无密钥特征", async () => {
     "public/styles/main.css",
     "public/scripts/app.js",
     "scripts/check.mjs",
+    "scripts/check-deploy.mjs",
     "scripts/serve.mjs",
     "scripts/lib/static-server.mjs"
   ];

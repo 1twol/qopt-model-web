@@ -1,6 +1,6 @@
 # Qopt Model Web
 
-Qopt Model 的独立网页仓库，目标是托管到 Cloudflare。
+Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub 集成自动部署。
 
 > 当前状态：**脚手架**（2026-11-22）。只包含占位页、文档规范和本地校验流程，尚未接入任何模型页面内容。
 
@@ -18,7 +18,7 @@ Qopt Model 的独立网页仓库，目标是托管到 Cloudflare。
 | `public/index.html` | 占位首页 |
 | `public/404.html` | 自定义 404 |
 | `public/_headers` | 安全响应头（CSP 等） |
-| `cloudflare.config.ts` | Worker 名称、兼容日期与静态资源路由行为 |
+| `wrangler.toml` | Pages 项目名称与静态输出目录 |
 | `scripts/` | 本地预览与校验脚本（零第三方运行时依赖） |
 | `docs/` | 架构、内容、部署、测试文档 |
 | `AGENTS.md` | 对后续开发者的硬性约束 |
@@ -30,15 +30,23 @@ Qopt Model 的独立网页仓库，目标是托管到 Cloudflare。
 ```sh
 npm install
 npm run dev        # http://127.0.0.1:8787
+npm run dev:pages  # Wrangler 的 Pages 本地模拟
 npm test           # 静态检查 + 本地 HTTP 冒烟测试
 ```
 
-## 部署到 Cloudflare
+## 部署到 Cloudflare Pages
+
+默认流程是 **GitHub 集成自动部署**：推送到 `main` 后，Cloudflare Pages 自动构建并发布到 `model.langz99.dpdns.org`；推送其他分支或 PR 会生成预览部署。
 
 ```sh
-npx cf auth login          # 首次
-npm run deploy:dry         # 不访问 API 的部署预检
-npm run deploy             # 发布到 Workers（assets-only）
+npm run deploy:dry   # 本地部署预检
+git push origin main # 触发生产部署
+```
+
+手动兜底部署（需要 Wrangler 登录或 API Token）：
+
+```sh
+npm run deploy
 ```
 
 详见 `docs/DEPLOYMENT.md`。

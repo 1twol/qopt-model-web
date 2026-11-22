@@ -2,18 +2,20 @@
 
 ## 现状
 
-- 托管：Cloudflare Workers + Workers Static Assets（assets-only）。
-- 部署目录：`public/`。
-- 配置：`cloudflare.config.ts`，只声明 Worker 名称、兼容日期与静态资源路由行为，不包含 Worker 入口。
+- 托管：Cloudflare Pages，GitHub 集成。
+- 生产分支：`main`；推送后自动构建并发布，其他分支/PR 生成预览部署。
+- 构建：无构建命令；输出目录为 `public/`。
+- 自定义域：`model.langz99.dpdns.org`，CNAME 指向 `qopt-model-web.pages.dev`（Cloudflare 代理开启）。
+- 配置：`wrangler.toml`，只声明 Pages 项目名称、静态输出目录与兼容日期，不包含 Worker 入口。
 - 本地预览：`scripts/lib/static-server.mjs`，模拟静态资源、`_headers` 不公开、未命中返回 `404.html`。
 - 无构建步骤、无服务端代码、无第三方运行时依赖。
 
 ## 请求流程
 
-1. 请求进入 `qopt-model-web` Worker。
-2. Cloudflare 在 `public/` 的文件映射中查找路径。
+1. 请求进入 Cloudflare Pages 的 `qopt-model-web` 项目。
+2. Pages 在 `public/` 的文件映射中查找路径。
 3. 命中则返回静态文件，并应用 `public/_headers` 中的响应头。
-4. 未命中且 `notFoundHandling = "404-page"` 时，返回最近的 `404.html`，状态码 404。
+4. 未命中时返回 `public/404.html`，状态码 404。
 5. `_headers`、`_redirects` 由平台解析，不作为静态文件对外提供。
 
 ## 目录契约
@@ -24,7 +26,7 @@
 | `public/_headers` | 安全头与缓存策略；新增外部来源必须同步 CSP |
 | `docs/` | 不参与部署 |
 | `scripts/` | 本地工具，不参与部署 |
-| `cloudflare.config.ts` | 只放部署相关配置，不放业务逻辑 |
+| `wrangler.toml` | 只放 Pages 项目名、输出目录与兼容日期 |
 
 ## 资源规则
 
@@ -35,12 +37,13 @@
 
 ## 决策记录
 
-### 2026-11-22：静态优先，目录直传
+### 2026-11-22：Pages Git 集成，推送自动部署
 
-- 决策：使用 `cf deploy ./public` 直传静态目录，不引入 Vite 或 Worker 入口。
-- 理由：当前只需要托管占位页；内容与交互尚未确定，提前引入框架会锁定实现。
+- 决策：Cloudflare Pages 项目连接 GitHub `1twol/qopt-model-web`，生产分支 `main`，无构建命令，输出目录 `public/`。
+- 理由：与现有 `home` 子域的 Pages 模式一致；推送后自动部署，不需要本地 Wrangler 登录或手工上传。
 - 代价：没有构建期校验、模块打包或 SSR；交互复杂后需要重新评估。
 - 触发条件：需要 npm 包打包、服务端 API、多页面模板复用，或 `_headers`/`_redirects` 无法表达的路由规则时，重新评估。
+- 备注：最初脚手架按 Workers assets 设计，在接入实际域名前切换为 Pages Git 集成，未产生旧部署。
 
 ### 2026-11-22：不复制旧页面
 
