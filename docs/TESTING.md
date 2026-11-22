@@ -1,0 +1,44 @@
+# 测试
+
+## 自动检查
+
+```sh
+npm test
+```
+
+`scripts/check.mjs` 会：
+
+1. 校验必需文件存在且非空。
+2. 校验 `package.json` 元数据与脚本。
+3. 校验 HTML 基本结构（doctype、lang、viewport、title）。
+4. 禁止内联 `<script>`、`<style>` 与 `on*=` 事件处理器。
+5. 禁止外部运行时 URL（CDN、外链字体、外链图片）。
+6. 校验 HTML 中所有本地 `src`/`href` 均能在 `public/` 命中。
+7. 校验 `_headers` 包含 CSP 与基础安全头。
+8. 扫描密钥特征。
+9. 启动本地 HTTP 服务，验证 200/404、Content-Type 与自定义 404。
+
+## 部署预检
+
+```sh
+npm run deploy:dry
+```
+
+只验证部署配置，不访问 Cloudflare API。
+
+## 人工验收
+
+页面内容接入后，每次合并前检查：
+
+- 1440px 桌面与 390px 窄屏无横向滚动。
+- 浅色/深色主题文字对比度足够。
+- 键盘 Tab 顺序合理，焦点可见。
+- 浏览器控制台无错误、无 404 资源。
+- 图表坐标轴、单位、参数说明完整。
+- 页面明确标注模型版本与数据来源。
+
+## 何时扩展测试
+
+- 加入交互图表后：增加 Playwright 端到端测试，覆盖参数输入、导出与错误提示。
+- 加入 Worker API 后：增加接口契约测试，并更新 `docs/ARCHITECTURE.md`。
+

@@ -1,0 +1,12 @@
+node_modules/
+.cloudflare/
+.wrangler/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.idea/
+.vscode/
+
