@@ -73,10 +73,12 @@ h1 { margin-bottom: 20px; font-size: clamp(40px, 4.8vw, 68px); line-height: 1.18
 .diagram-column { min-width: 0; }
 .diagram-frame { background: #0e1a23; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .reaction-diagram { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 760; }
-.svg-note { fill: var(--muted); font-size: 13px; }
-.svg-label { fill: var(--ink); font-size: 15px; }
-.svg-small { fill: var(--muted); font-size: 13px; }
-.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 27px; }
+.svg-note { fill: var(--muted); font-size: 12px; }
+.svg-label { fill: var(--ink); font-size: 14px; }
+.svg-small { fill: var(--muted); font-size: 12px; }
+.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 24px; }
+.svg-key { fill: var(--ink); font-size: 17px; font-weight: 600; }
+.svg-key-math { font-size: 29px; }
 .svg-cyan { fill: var(--cyan); }
 .svg-nucleus { fill: var(--ink); font-size: 18px; font-weight: 600; }
 .svg-sub { font-size: 10px; }

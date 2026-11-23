@@ -167,7 +167,7 @@ export function renderReactionDiagram(state) {
     mathLabel(labels, 103, TARGET_Y - 15, "b", "", { class: "svg-math" });
     text(labels, 123, TARGET_Y - 15, "= 0", { class: "svg-small" });
   } else {
-    mathLabel(labels, 103, (TARGET_Y + asymptoteY) / 2 + 6, "b", "", { class: "svg-math" });
+    mathLabel(labels, 103, (TARGET_Y + asymptoteY) / 2 + 6, "b", "", { class: "svg-math svg-key-math" });
   }
 
   append(geometry, "path", {
@@ -188,7 +188,7 @@ export function renderReactionDiagram(state) {
   });
 
   const clusterPoint = findClusterPoint(incomingScreen);
-  text(labels, clusterPoint[0], clusterPoint[1] - 48, "入射 ⁷Li", { class: "svg-label", "text-anchor": "middle" });
+  text(labels, clusterPoint[0], clusterPoint[1] - 48, "入射 ⁷Li", { class: "svg-key", "text-anchor": "middle" });
   circle(geometry, clusterPoint[0], clusterPoint[1], R_LI * SCALE, {
     fill: "#244451",
     stroke: "#7bc4d5",
@@ -205,7 +205,7 @@ export function renderReactionDiagram(state) {
     stroke: "#6c8999",
     "stroke-width": 1.4
   });
-  text(labels, TARGET_X, TARGET_Y - 4, "²⁰⁹Bi", { class: "svg-nucleus", "text-anchor": "middle" });
+  text(labels, TARGET_X, TARGET_Y - 4, "²⁰⁹Bi", { class: "svg-key", "text-anchor": "middle" });
   text(labels, TARGET_X, TARGET_Y + 19, "靶核", { class: "svg-small", "text-anchor": "middle" });
   text(labels, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
     class: "svg-small",
@@ -265,30 +265,6 @@ export function renderReactionDiagram(state) {
     "stroke-width": 1.5
   });
   text(labels, outgoingStart[0], outgoingStart[1] + 4, "α", { class: "svg-nucleus", "text-anchor": "middle" });
-  const cLiLabelX = clusterCenterX - 70;
-  const cLiLabelY = clusterCenterY - 61;
-  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 30, cLiLabelY + 5, {
-    stroke: "#7f96a4",
-    "stroke-width": 1,
-    "stroke-dasharray": "2 3"
-  });
-  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-small", "text-anchor": "end" });
-  const cAlphaLabelX = outgoingStart[0] + 54;
-  const cAlphaLabelY = outgoingStart[1] - 54;
-  line(geometry, outgoingStart[0] + 4, outgoingStart[1] - 4, cAlphaLabelX + 7, cAlphaLabelY + 5, {
-    stroke: "#7bc4d5",
-    "stroke-width": 1,
-    "stroke-dasharray": "2 3"
-  });
-  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-small", fill: "#7bc4d5" });
-  const cTritonLabelX = tritonCenterX - 52;
-  const cTritonLabelY = tritonCenterY + 45;
-  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 35, cTritonLabelY - 5, {
-    stroke: "#e4b66a",
-    "stroke-width": 1,
-    "stroke-dasharray": "2 3"
-  });
-  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-small", fill: "#e4b66a", "text-anchor": "end" });
 
   append(geometry, "rect", {
     x: 42,
