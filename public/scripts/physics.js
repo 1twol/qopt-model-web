@@ -14,8 +14,15 @@ export const REACTION = Object.freeze({
 
 export const NUCLEAR_RADIUS_R0 = 1.2;
 
+export const NUCLEAR_CHARGE_RADII = Object.freeze({
+  3: 1.7591,
+  4: 1.6785,
+  7: 2.39,
+  209: 5.51
+});
+
 export function nuclearRadius(massNumber) {
-  return NUCLEAR_RADIUS_R0 * Math.cbrt(massNumber);
+  return NUCLEAR_CHARGE_RADII[massNumber] ?? NUCLEAR_RADIUS_R0 * Math.cbrt(massNumber);
 }
 
 export function deriveGeometry(b, d) {

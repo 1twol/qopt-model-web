@@ -113,8 +113,10 @@ await check("反冲距离物理读数", async () => {
   assert(Math.abs(symmetric.df - symmetric.di - 1.2) < 1e-9, "D_f 必须等于 D_i + d");
   assert(Math.abs(headOn.di - 2 * headOn.ai) < 1e-9, "b=0 时 D_i 应等于 2a_i");
   assert(symmetric.alphaEnergy > 0 && symmetric.alphaEnergy < 40.02, "出射 α 能量应在物理范围内");
-  assert(Math.abs(nuclearRadius(7) - 2.3) < 0.01, "⁷Li 半径应按 R=1.2A^(1/3)");
-  assert(Math.abs(nuclearRadius(209) - 7.12) < 0.01, "²⁰⁹Bi 半径应按 R=1.2A^(1/3)");
+  assert(Math.abs(nuclearRadius(3) - 1.7591) < 1e-9, "t 半径应使用电荷半径参考值");
+  assert(Math.abs(nuclearRadius(4) - 1.6785) < 1e-9, "α 半径应使用电荷半径参考值");
+  assert(Math.abs(nuclearRadius(7) - 2.39) < 1e-9, "⁷Li 半径应使用电荷半径参考值");
+  assert(Math.abs(nuclearRadius(209) - 5.51) < 1e-9, "²⁰⁹Bi 半径应使用电荷半径参考值");
   return `${symmetric.di.toFixed(2)} fm / ${symmetric.qOpt.toFixed(2)} MeV`;
 });
 

@@ -1,10 +1,13 @@
 import { deriveGeometry, nuclearRadius } from "./physics.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const R_LI = nuclearRadius(7);
 const R_ALPHA = nuclearRadius(4);
 const R_TRITON = nuclearRadius(3);
 const R_BI = nuclearRadius(209);
+const R_LI_CLUSTER = R_ALPHA + R_TRITON;
+const ALPHA_MASS = 4;
+const TRITON_MASS = 3;
+const LI_MASS = ALPHA_MASS + TRITON_MASS;
 const TARGET_X = 748;
 const TARGET_Y = 248;
 const SCALE = 13;
@@ -108,6 +111,34 @@ function findClusterPoint(points) {
   return points.find(([x]) => x > 220) ?? points[Math.floor(points.length * 0.5)];
 }
 
+function drawLithiumCluster(geometry, labels, centerX, centerY) {
+  const alphaRadius = R_ALPHA * SCALE;
+  const tritonRadius = R_TRITON * SCALE;
+  const separation = alphaRadius + tritonRadius;
+  const alphaX = centerX - (TRITON_MASS / LI_MASS) * separation;
+  const tritonX = centerX + (ALPHA_MASS / LI_MASS) * separation;
+  const envelopeX = (alphaX + tritonX) / 2;
+
+  circle(geometry, envelopeX, centerY, separation, {
+    fill: "#17323f",
+    "fill-opacity": ".92",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.4
+  });
+  circle(geometry, alphaX, centerY, alphaRadius, {
+    fill: "#244451",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.2
+  });
+  circle(geometry, tritonX, centerY, tritonRadius, {
+    fill: "#504330",
+    stroke: "#e4b66a",
+    "stroke-width": 1.2
+  });
+  text(labels, alphaX, centerY + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+  text(labels, tritonX, centerY + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
+}
+
 export function renderReactionDiagram(state) {
   const geometry = document.querySelector("#diagram-geometry");
   const labels = document.querySelector("#diagram-labels");
@@ -188,16 +219,11 @@ export function renderReactionDiagram(state) {
   });
 
   const clusterPoint = findClusterPoint(incomingScreen);
-  text(labels, clusterPoint[0], clusterPoint[1] - 48, "入射 ⁷Li", { class: "svg-key", "text-anchor": "middle" });
-  circle(geometry, clusterPoint[0], clusterPoint[1], R_LI * SCALE, {
-    fill: "#244451",
-    stroke: "#7bc4d5",
-    "stroke-width": 1.4
+  text(labels, clusterPoint[0], clusterPoint[1] - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
+    class: "svg-key",
+    "text-anchor": "middle"
   });
-  text(labels, clusterPoint[0], clusterPoint[1] + 5, "⁷Li", {
-    class: "svg-nucleus",
-    "text-anchor": "middle",
-  });
+  drawLithiumCluster(geometry, labels, clusterPoint[0], clusterPoint[1]);
 
   circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
     fill: "#203745",
@@ -229,8 +255,15 @@ export function renderReactionDiagram(state) {
   const alphaShiftY = outgoingStart[1] - clusterCenterY;
   const tritonCenterX = clusterCenterX - (4 / 3) * alphaShiftX;
   const tritonCenterY = clusterCenterY - (4 / 3) * alphaShiftY;
+  const alphaDistanceFromLi = Math.hypot(alphaShiftX, alphaShiftY);
+  const tritonDistanceFromLi = Math.hypot(tritonCenterX - clusterCenterX, tritonCenterY - clusterCenterY);
+  const clusterEnvelopeRadius = Math.max(
+    R_LI_CLUSTER * SCALE,
+    alphaDistanceFromLi + R_ALPHA * SCALE,
+    tritonDistanceFromLi + R_TRITON * SCALE
+  );
 
-  circle(geometry, clusterCenterX, clusterCenterY, R_LI * SCALE, {
+  circle(geometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
     fill: "none",
     stroke: "#7f96a4",
     "stroke-width": 1,
