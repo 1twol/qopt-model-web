@@ -73,12 +73,12 @@ h1 { margin-bottom: 20px; font-size: clamp(40px, 4.8vw, 68px); line-height: 1.18
 .diagram-column { min-width: 0; }
 .diagram-frame { background: #0e1a23; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .reaction-diagram { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 760; }
-.svg-note { fill: var(--muted); font-size: 12px; }
-.svg-label { fill: var(--ink); font-size: 14px; }
-.svg-small { fill: var(--muted); font-size: 12px; }
-.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 24px; }
+.svg-note { fill: var(--muted); font-size: 13px; }
+.svg-label { fill: var(--ink); font-size: 15px; }
+.svg-small { fill: var(--muted); font-size: 13px; }
+.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 27px; }
 .svg-cyan { fill: var(--cyan); }
-.svg-nucleus { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.svg-nucleus { fill: var(--ink); font-size: 18px; font-weight: 600; }
 .svg-sub { font-size: 10px; }
 .figure-caption { position: relative; display: block; margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.75; }
 .figure-caption strong { color: var(--accent); font-family: Georgia, serif; font-style: italic; }
@@ -123,6 +123,15 @@ sub, sup { line-height: 0; }
 .formula { color: var(--accent); font-size: 25px; }
 .formula-note { color: var(--subtle); font-size: 11px; }
 .formula-secondary { display: flex; flex-direction: column; color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+.symbol-key { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 38px; padding: 32px 0 38px; border-bottom: 1px solid var(--line); }
+.symbol-heading .section-number { margin-bottom: 10px; }
+.symbol-heading h2 { margin: 0 0 7px; font-size: 20px; font-weight: 500; }
+.symbol-heading p { margin: 0; color: var(--muted); font-size: 11px; }
+.symbol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 30px; margin: 0; }
+.symbol-grid > div { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.symbol-grid dt { color: var(--accent); font-size: 13px; white-space: nowrap; }
+.symbol-grid dd { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
 
 .explanation { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding: 60px 0 64px; border-bottom: 1px solid var(--line); }
 .explanation-item { min-width: 0; }
@@ -200,9 +209,9 @@ sub, sup { line-height: 0; }
 .impact-chart { display: block; width: 100%; height: auto; }
 .chart-grid { stroke: #263946; stroke-width: 1; }
 .chart-axis { stroke: #6f8794; stroke-width: 1.2; }
-.chart-tick { fill: var(--subtle); font-family: var(--mono); font-size: 11px; }
-.chart-label { fill: var(--muted); font-size: 12px; }
-.chart-value { fill: var(--accent); font-family: var(--mono); font-size: 11px; }
+.chart-tick { fill: var(--subtle); font-family: var(--mono); font-size: 12px; }
+.chart-label { fill: var(--muted); font-size: 13px; }
+.chart-value { fill: var(--accent); font-family: var(--mono); font-size: 12px; }
 .chart-curve { fill: none; stroke: var(--accent); stroke-width: 2.2; }
 .chart-mark { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
 .chart-mark.is-current { fill: var(--accent); }
@@ -255,6 +264,8 @@ sub, sup { line-height: 0; }
   .panel-footnote { grid-column: 1; margin: 0; }
   .reset-button { grid-column: 2; align-self: end; }
   .formula-bar { flex-direction: column; gap: 15px; }
+  .symbol-key { grid-template-columns: 1fr; gap: 18px; }
+  .symbol-grid { grid-template-columns: 1fr; }
   .formula-main { flex-direction: row; align-items: baseline; gap: 20px; }
   .explanation { gap: 30px; padding-top: 45px; }
   .explanation-item h2 { font-size: 22px; }
@@ -287,6 +298,7 @@ sub, sup { line-height: 0; }
   .formula-main { flex-wrap: wrap; gap: 6px 16px; }
   .formula { font-size: 23px; }
   .formula-secondary { font-size: 12px; }
+  .symbol-key { padding: 28px 0 32px; }
   .explanation { grid-template-columns: 1fr; gap: 40px; padding: 42px 0; }
   .explanation-item h2 { font-size: 24px; }
   .mass-shift { padding: 20px 35px; }
