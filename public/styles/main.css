@@ -29,6 +29,8 @@ body {
 }
 
 a { color: inherit; }
+::selection { background: rgba(123, 196, 213, .35); color: var(--ink); }
+.reaction-diagram text::selection { fill: var(--ink); -webkit-text-fill-color: var(--ink); }
 .back-link { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--line); }
 .back-link a { color: var(--accent); text-underline-offset: 4px; }
 button, input { font: inherit; }
@@ -73,14 +75,15 @@ h1 { margin-bottom: 20px; font-size: clamp(40px, 4.8vw, 68px); line-height: 1.18
 .diagram-column { min-width: 0; }
 .diagram-frame { background: #0e1a23; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .reaction-diagram { display: block; width: 100%; height: auto; aspect-ratio: 1100 / 760; }
-.svg-note { fill: var(--muted); font-size: 13px; }
-.svg-label { fill: var(--ink); font-size: 15px; }
-.svg-small { fill: var(--muted); font-size: 13px; }
-.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 26px; }
-.svg-key { fill: var(--ink); font-size: 18px; font-weight: 600; }
-.svg-key-math { font-size: 31px; }
+.svg-note { fill: var(--muted); font-size: 15px; }
+.svg-label { fill: var(--ink); font-size: 16px; }
+.svg-small { fill: var(--muted); font-size: 15px; }
+.svg-callout { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.svg-math { fill: var(--accent); font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 28px; }
+.svg-key { fill: var(--ink); font-size: 20px; font-weight: 600; }
+.svg-key-math { font-size: 28px; }
 .svg-cyan { fill: var(--cyan); }
-.svg-nucleus { fill: var(--ink); font-size: 19px; font-weight: 600; }
+.svg-nucleus { fill: var(--ink); font-size: 14px; font-weight: 600; }
 .svg-sub { font-size: 10px; }
 .figure-caption { position: relative; display: block; margin: 12px 0 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.75; }
 .figure-caption strong { color: var(--accent); font-family: Georgia, serif; font-style: italic; }
@@ -133,7 +136,7 @@ sub, sup { line-height: 0; }
 .symbol-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 30px; margin: 0; }
 .symbol-grid > div { display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
 .symbol-grid dt { color: var(--accent); font-size: 13px; white-space: nowrap; }
-.symbol-grid dd { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.65; }
+.symbol-grid dd { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.65; }
 
 .explanation { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; padding: 60px 0 64px; border-bottom: 1px solid var(--line); }
 .explanation-item { min-width: 0; }
@@ -211,9 +214,9 @@ sub, sup { line-height: 0; }
 .impact-chart { display: block; width: 100%; height: auto; }
 .chart-grid { stroke: #263946; stroke-width: 1; }
 .chart-axis { stroke: #6f8794; stroke-width: 1.2; }
-.chart-tick { fill: var(--subtle); font-family: var(--mono); font-size: 12px; }
-.chart-label { fill: var(--muted); font-size: 13px; }
-.chart-value { fill: var(--accent); font-family: var(--mono); font-size: 12px; }
+.chart-tick { fill: var(--subtle); font-family: var(--mono); font-size: 14px; }
+.chart-label { fill: var(--muted); font-size: 15px; }
+.chart-value { fill: var(--accent); font-family: var(--mono); font-size: 14px; }
 .chart-curve { fill: none; stroke: var(--accent); stroke-width: 2.2; }
 .chart-mark { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
 .chart-mark.is-current { fill: var(--accent); }
@@ -242,11 +245,16 @@ sub, sup { line-height: 0; }
   .page { padding-left: 64px; padding-right: 64px; }
 }
 
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .site-header { padding-left: 30px; padding-right: 30px; }
   .page { padding: 0 30px; }
-  .figure-layout { grid-template-columns: minmax(0, 1fr) 255px; gap: 18px; }
-  .control-panel { padding: 18px; }
+  .figure-layout { grid-template-columns: 1fr; }
+  .control-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 25px; padding: 18px; }
+  .panel-intro { grid-column: 1 / -1; margin-bottom: 3px; }
+  .parameter { margin-bottom: 0; }
+  .readouts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .panel-footnote { grid-column: 1; margin: 0; }
+  .reset-button { grid-column: 2; align-self: end; }
   .formula-bar { align-items: flex-start; }
   .formula-main { flex-direction: column; gap: 5px; }
   .formula-note { display: none; }

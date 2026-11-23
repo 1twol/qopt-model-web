@@ -197,7 +197,6 @@ export function renderReactionDiagram(state) {
   text(labels, clusterPoint[0], clusterPoint[1] + 5, "⁷Li", {
     class: "svg-nucleus",
     "text-anchor": "middle",
-    "font-size": "11px"
   });
 
   circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
@@ -244,7 +243,7 @@ export function renderReactionDiagram(state) {
     "stroke-width": 1.2,
     "stroke-dasharray": "3 3"
   });
-  text(labels, tritonCenterX + 8, tritonCenterY + 8, "t", { class: "svg-label", "text-anchor": "middle", "font-size": "10px" });
+  text(labels, tritonCenterX + 9, tritonCenterY + 6, "t", { class: "svg-nucleus", "text-anchor": "middle" });
   circle(geometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
   circle(geometry, tritonCenterX, tritonCenterY, 2.5, { fill: "#e4b66a" });
   line(geometry, tritonCenterX, tritonCenterY, targetSurfaceX, targetSurfaceY, {
@@ -257,40 +256,38 @@ export function renderReactionDiagram(state) {
     class: "svg-small",
     "text-anchor": "middle"
   });
-  const alphaPoint = outgoingScreen.find(([, y]) => y > 105 && y < 185) ?? outgoingScreen[0];
-  text(labels, alphaPoint[0] + 28, alphaPoint[1] - 17, "出射 α", { class: "svg-small" });
   circle(geometry, outgoingStart[0], outgoingStart[1], R_ALPHA * SCALE, {
     fill: "#244451",
     "fill-opacity": ".55",
     stroke: "#7bc4d5",
     "stroke-width": 1.5
   });
-  text(labels, outgoingStart[0], outgoingStart[1] + 4, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+  text(labels, outgoingStart[0] - 13, outgoingStart[1] - 10, "α", { class: "svg-nucleus", "text-anchor": "middle" });
   circle(geometry, outgoingStart[0], outgoingStart[1], 4, { fill: "#dff7ff", stroke: "#7bc4d5", "stroke-width": 1.5 });
-  const cAlphaLabelX = outgoingStart[0] + 34;
-  const cAlphaLabelY = outgoingStart[1] - 30;
-  line(geometry, outgoingStart[0] + 3, outgoingStart[1] - 3, cAlphaLabelX - 4, cAlphaLabelY + 3, {
+  const cAlphaLabelX = outgoingStart[0] + 46;
+  const cAlphaLabelY = outgoingStart[1] - 2;
+  line(geometry, outgoingStart[0] + 5, outgoingStart[1], cAlphaLabelX - 6, outgoingStart[1], {
     stroke: "#7bc4d5",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-small", fill: "#7bc4d5" });
-  const cLiLabelX = clusterCenterX - 70;
-  const cLiLabelY = clusterCenterY - 61;
-  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 30, cLiLabelY + 5, {
+  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-callout", fill: "#7bc4d5" });
+  const cLiLabelX = clusterCenterX - 92;
+  const cLiLabelY = clusterCenterY - 44;
+  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 6, cLiLabelY + 5, {
     stroke: "#7f96a4",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-small", "text-anchor": "end" });
-  const cTritonLabelX = tritonCenterX - 52;
-  const cTritonLabelY = tritonCenterY + 45;
-  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 35, cTritonLabelY - 5, {
+  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-callout", "text-anchor": "end" });
+  const cTritonLabelX = tritonCenterX - 103;
+  const cTritonLabelY = tritonCenterY + 58;
+  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 6, cTritonLabelY - 4, {
     stroke: "#e4b66a",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-small", fill: "#e4b66a", "text-anchor": "end" });
+  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-callout", fill: "#e4b66a", "text-anchor": "end" });
 
   append(geometry, "rect", {
     x: 42,
@@ -341,12 +338,12 @@ export function renderReactionDiagram(state) {
     "marker-end": "url(#arrow-amber)"
   });
   line(geometry, insetDiX, insetY + 51, insetDiX, insetY + 63, { stroke: "#e4b66a" });
-  text(labels, (insetDiX + insetDfX) / 2, insetY + 76, `d = ${state.d.toFixed(2)} fm`, {
+  text(labels, (insetDiX + insetDfX) / 2, insetY + 73, `d = ${state.d.toFixed(2)} fm`, {
     class: "svg-small",
     "text-anchor": "middle"
   });
-  text(labels, insetTargetX, insetY + 91, `D_f = D_i + d = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
-  text(labels, insetTargetX + 170, insetY + 91, "d = C(⁷Li) → C(α)", { class: "svg-small", fill: "#e4b66a" });
+  text(labels, insetTargetX, insetY + 99, `D_f = D_i + d = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
+  text(labels, insetTargetX + 170, insetY + 99, "d = C(⁷Li) → C(α)", { class: "svg-small", fill: "#e4b66a" });
 
   line(geometry, 720, 561, 756, 561, { stroke: "#e4b66a", "stroke-width": 2 });
   text(labels, 767, 565, "入射 ⁷Li 轨道", { class: "svg-small" });
