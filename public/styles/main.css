@@ -145,6 +145,8 @@ sub, sup { line-height: 0; }
 .equation-title { color: var(--muted); font-size: 11px; }
 .equation { color: var(--accent); font-size: 22px; line-height: 1.6; }
 .equation-note { color: var(--subtle); font-size: 10px; }
+.assumption-note { margin: 10px 0 17px; padding: 10px 12px; border-left: 2px solid var(--accent-dim); background: rgba(228, 182, 106, .05); color: var(--muted); font-size: 11px; line-height: 1.8; }
+.assumption-note strong { color: var(--accent); font-weight: 500; }
 .text-accent { color: var(--accent); }
 .comparison-strip { display: flex; align-items: center; gap: 12px; margin-top: 19px; color: var(--muted); font-size: 11px; }
 .comparison-strip strong { font-family: var(--mono); font-size: 13px; font-weight: 500; }
