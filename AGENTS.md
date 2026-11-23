@@ -20,6 +20,7 @@
 - 禁止把密钥、Token、账号 ID、Cookie、会话写入仓库或前端代码。Cloudflare 凭据只通过环境变量或 GitHub Secrets 提供。
 - 资源引用使用根路径 `/...`，不要依赖构建期路径重写。
 - 禁止内联 `<script>`、`<style>` 和 `on*=` 事件处理器；CSP 不允许。
+- 修改 `/scripts` 或 `/styles` 后，同步更新 `index.html` 和 `app.js` 中的 `?v=` 版本号，避免 Pages 继续加载旧缓存模块。
 
 ## 3. 科研内容约束
 
