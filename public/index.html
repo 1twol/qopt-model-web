@@ -22,16 +22,16 @@
 
   <main class="page">
     <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">从一条轨道读懂转移</p>
+      <p class="eyebrow">转移反应图解</p>
       <h1 id="page-title">反冲距离 <span class="title-symbol">d</span></h1>
-      <p class="intro-copy">转移前后，入射 ⁷Li 与出射 α 的质心位置会发生改变。<br class="desktop-break">这个径向位移决定了转移后出射粒子的能量与角度。</p>
+      <p class="intro-copy">转移前后，⁷Li 和 α 的质心位置不一样。<br class="desktop-break">这个位移决定出射 α 的能量和角度。</p>
     </section>
 
     <section class="hero-figure" aria-labelledby="figure-title">
       <div class="figure-heading">
         <div>
-          <p class="figure-index">图 01 / 转移瞬间</p>
-          <h2 id="figure-title">一个团簇被留下，一个轨道被改写</h2>
+          <p class="figure-index">图 01 / 转移几何</p>
+          <h2 id="figure-title">转移前后，最近点怎么变</h2>
         </div>
         <span class="model-badge">库仑轨道 · 示意模型</span>
       </div>
@@ -68,8 +68,8 @@
           <div class="panel-intro">
             <span class="control-icon" aria-hidden="true">↔</span>
             <div>
-              <h3>让几何自己说话</h3>
-              <p>拖动参数，观察轨道如何改变。</p>
+              <h3>调 b 和 d</h3>
+              <p>拖动滑块，看轨道和读数怎么变。</p>
             </div>
           </div>
 
@@ -119,8 +119,8 @@
 
     <section class="explanation" aria-label="反冲距离的物理意义">
       <article class="explanation-item definition-item">
-        <span class="section-number">01 / 是什么</span>
-        <h2>两条轨道，<br>差了一个最近距离</h2>
+        <span class="section-number">01 / 定义</span>
+        <h2>d 是 C(⁷Li) 到 C(α)<br>的径向距离</h2>
         <div class="distance-compare" aria-label="入射和出射最近距离的比较示意图">
           <p class="distance-compare-title">从靶核中心量起</p>
           <div class="distance-compare-row">
@@ -134,27 +134,27 @@
           <div class="distance-compare-diff"><i>d</i> = <i>D</i><sub>f</sub> − <i>D</i><sub>i</sub><span>条形只作相对比较</span></div>
         </div>
         <p>入射 ⁷Li 和出射 α 各自有一条库仑轨道；<strong>D<sub>i</sub></strong>、<strong>D<sub>f</sub></strong> 是靶核中心到对应质心的最近距离。</p>
-        <p>Schiffer 原文将 <strong>d = D<sub>f</sub> − D<sub>i</sub></strong> 定义为 C(⁷Li) 到 C(α) 的径向距离，沿靶核—弹核中心连线。α/t 在图中重叠，表示它们组成 ⁷Li。</p>
+        <p><strong>d = D<sub>f</sub> − D<sub>i</sub></strong>，沿靶核—弹核中心连线。α/t 在图中重叠，表示它们组成 ⁷Li。</p>
         <div class="cm-balance">
           <span class="cm-equation"><i>m</i><sub>Li</sub> C(⁷Li) = <i>m</i><sub>α</sub> C(α) + <i>m</i><sub>t</sub> C(t)</span>
           <span class="cm-equation"><i>C</i>(t) − <i>C</i>(⁷Li) = −(<i>m</i><sub>α</sub>/<i>m</i><sub>t</sub>) [C(α) − C(⁷Li)]</span>
           <span class="cm-note">当前取 m<sub>α</sub>/m<sub>t</sub> ≈ 4/3；C(α) 向外移动 d，C(t) 向相反方向移动约 1.33d。</span>
         </div>
-        <p class="small-note">d 是模型几何参数；页面默认 1.2 fm 为示意值。</p>
+        <p class="small-note">d 是模型参数；页面默认 1.2 fm 为示意值。</p>
       </article>
 
       <article class="explanation-item importance-item">
-        <span class="section-number">02 / 为什么重要</span>
-        <h2>d 改变 D<sub>f</sub>，<br>于是改变 Q<sub>opt</sub></h2>
+        <span class="section-number">02 / 影响</span>
+        <h2>d 改变 D<sub>f</sub>，<br>Q<sub>opt</sub> 跟着变</h2>
         <div class="energy-equation">
-          <span class="equation-title">局域动能近似不变的 Schiffer 图像</span>
+          <span class="equation-title">Schiffer 近似：转移点局域动能不变</span>
           <span class="equation"><i>Q</i><sub>opt</sub> = <i>K</i><sub>f</sub>/<i>D</i><sub>f</sub> − <i>K</i><sub>i</sub>/<i>D</i><sub>i</sub></span>
           <span class="equation-note">K<sub>i</sub> = e² Z<sub>7Li</sub>Z<sub>Bi</sub>，K<sub>f</sub> = e² Z<sub>α</sub>Z<sub>Po</sub></span>
         </div>
         <p><span class="text-accent">d 增大 → D<sub>f</sub> 增大 → 库仑排斥项 K<sub>f</sub>/D<sub>f</sub> 减小。</span></p>
-        <p>固定 b 时 D<sub>i</sub> 不变；d 增大只把 D<sub>f</sub> 拉大，使 K<sub>f</sub>/D<sub>f</sub> 变小。本反应中 K<sub>f</sub>/K<sub>i</sub> ≈ 0.68，因此 Q<sub>opt</sub> 会更负，出射 α 的能量降低，剩余核激发能相应升高。</p>
+        <p>固定 b 时 D<sub>i</sub> 不变；d 增大只把 D<sub>f</sub> 拉大。本反应 K<sub>f</sub>/K<sub>i</sub> ≈ 0.68，因此 Q<sub>opt</sub> 更负，出射 α 能量降低，剩余核激发能升高。</p>
         <div class="comparison-strip">
-          <span>无反冲基准 d = 0</span>
+          <span>基准 d = 0</span>
           <strong id="comparison-zero">—</strong>
           <span class="comparison-arrow" aria-hidden="true">→</span>
           <span>当前 d</span>
@@ -168,17 +168,17 @@
       <div class="section-heading">
         <div>
           <span class="section-number">03 / 碰撞参数 b</span>
-          <h2 id="impact-title">b 的作用，是决定最近距离 D<sub>i</sub></h2>
+          <h2 id="impact-title">b 决定最近距离 D<sub>i</sub></h2>
         </div>
-        <p>b 是入射渐近线到靶核中心的垂直距离。<br>它先决定 D<sub>i</sub>，再由 D<sub>i</sub> 影响转移窗和 Q<sub>opt</sub>。</p>
+        <p>b 是入射轨迹到靶核中心的垂直距离。<br>给定 b，就有一个 D<sub>i</sub>。</p>
       </div>
 
       <div class="impact-chart-layout">
         <div class="impact-chart-copy">
-          <p>在纯库仑轨道中，b 与最近距离一一对应：</p>
+          <p>库仑轨道里，b 和 D<sub>i</sub> 一一对应：</p>
           <div class="impact-formula"><i>D</i><sub>i</sub>(b) = <i>a</i><sub>i</sub> + √(<i>a</i><sub>i</sub><sup>2</sup> + <i>b</i><sup>2</sup>)</div>
-          <p>模型先抽样 b，再用这条曲线换算成 D<sub>i</sub>；后面的转移窗和 Q<sub>opt</sub> 都读取 D<sub>i</sub>。</p>
-          <p>这张曲线说明三件事：</p>
+          <p>模型先取 b，再换算成 D<sub>i</sub>；转移窗和 Q<sub>opt</sub> 都从 D<sub>i</sub> 读。</p>
+          <p>从曲线看：</p>
           <ol class="impact-list">
             <li><strong>b = 0</strong> 对心碰撞，D<sub>i</sub> 最小。</li>
             <li><strong>|b| 增大</strong>，D<sub>i</sub> 单调增大，核间波函数重叠与转移概率通常下降。</li>
@@ -200,11 +200,11 @@
 
     <section class="scope-section" aria-labelledby="scope-title">
       <div>
-        <span class="section-number">读图边界</span>
-        <h2 id="scope-title">这张图说明什么，不说明什么</h2>
+        <span class="section-number">模型边界</span>
+        <h2 id="scope-title">适用范围</h2>
       </div>
       <div class="scope-content">
-        <p>本页是<strong>纯库仑、半经典模型图解</strong>。核半径统一按 <strong>R = 1.2 A<sup>1/3</sup> fm</strong> 估算：⁷Li 2.30 fm、α 1.91 fm、t 1.73 fm、²⁰⁹Bi 7.12 fm，主图使用同一 px/fm 比例。</p>
+        <p>本页用<strong>纯库仑半经典模型</strong>。核半径按 <strong>R = 1.2 A<sup>1/3</sup> fm</strong> 估算：⁷Li 2.30 fm、α 1.91 fm、t 1.73 fm、²⁰⁹Bi 7.12 fm，主图使用同一 px/fm 比例。</p>
         <p>d 与 Q<sub>opt</sub> 是模型量；图中 d=1.2 fm 为演示值。</p>
       </div>
     </section>
