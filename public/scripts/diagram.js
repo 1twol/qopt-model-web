@@ -204,8 +204,8 @@ export function renderReactionDiagram(state) {
     stroke: "#6c8999",
     "stroke-width": 1.4
   });
-  text(labels, TARGET_X, TARGET_Y - 4, "²⁰⁹Bi", { class: "svg-key", "text-anchor": "middle" });
-  text(labels, TARGET_X, TARGET_Y + 19, "靶核", { class: "svg-small", "text-anchor": "middle" });
+  text(labels, TARGET_X, TARGET_Y - 8, "²⁰⁹Bi", { class: "svg-key", "text-anchor": "middle" });
+  text(labels, TARGET_X, TARGET_Y + 23, "靶核", { class: "svg-small", "text-anchor": "middle" });
   text(labels, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
     class: "svg-small",
     "text-anchor": "middle"
@@ -343,7 +343,7 @@ export function renderReactionDiagram(state) {
     "text-anchor": "middle"
   });
   text(labels, insetTargetX, insetY + 99, `D_f = D_i + d = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
-  text(labels, insetTargetX + 170, insetY + 99, "d = C(⁷Li) → C(α)", { class: "svg-small", fill: "#e4b66a" });
+  text(labels, insetTargetX + 208, insetY + 99, "d = C(⁷Li) → C(α)", { class: "svg-small", fill: "#e4b66a" });
 
   line(geometry, 720, 561, 756, 561, { stroke: "#e4b66a", "stroke-width": 2 });
   text(labels, 767, 565, "入射 ⁷Li 轨道", { class: "svg-small" });
