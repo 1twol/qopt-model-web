@@ -261,10 +261,36 @@ export function renderReactionDiagram(state) {
   text(labels, alphaPoint[0] + 28, alphaPoint[1] - 17, "出射 α", { class: "svg-small" });
   circle(geometry, outgoingStart[0], outgoingStart[1], R_ALPHA * SCALE, {
     fill: "#244451",
+    "fill-opacity": ".55",
     stroke: "#7bc4d5",
     "stroke-width": 1.5
   });
   text(labels, outgoingStart[0], outgoingStart[1] + 4, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+  circle(geometry, outgoingStart[0], outgoingStart[1], 4, { fill: "#dff7ff", stroke: "#7bc4d5", "stroke-width": 1.5 });
+  const cAlphaLabelX = outgoingStart[0] + 34;
+  const cAlphaLabelY = outgoingStart[1] - 30;
+  line(geometry, outgoingStart[0] + 3, outgoingStart[1] - 3, cAlphaLabelX - 4, cAlphaLabelY + 3, {
+    stroke: "#7bc4d5",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-small", fill: "#7bc4d5" });
+  const cLiLabelX = clusterCenterX - 70;
+  const cLiLabelY = clusterCenterY - 61;
+  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 30, cLiLabelY + 5, {
+    stroke: "#7f96a4",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-small", "text-anchor": "end" });
+  const cTritonLabelX = tritonCenterX - 52;
+  const cTritonLabelY = tritonCenterY + 45;
+  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 35, cTritonLabelY - 5, {
+    stroke: "#e4b66a",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-small", fill: "#e4b66a", "text-anchor": "end" });
 
   append(geometry, "rect", {
     x: 42,
