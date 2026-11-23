@@ -58,3 +58,8 @@ npm run deploy:dry
 - 推送到 `main` 会触发 Cloudflare Pages 生产部署；推送前先通过 `npm test` 与 `npm run deploy:dry`。
 - 推送前确认 `git status` 只包含本次相关改动。
 
+## 7. 截图产物
+
+- 模型或工具完成截图后，必须立即把图片移动到项目的 `.screenshots/archive/`；不要留在 `/Users/lang`、项目根目录或其他临时位置。
+- 历史截图归档在 `.screenshots/archive/`，不提交 Git；`.screenshots/` 已在 `.gitignore` 中排除。
+

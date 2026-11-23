@@ -1,0 +1,411 @@
+import { deriveGeometry, nuclearRadius } from "./physics.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const R_LI = nuclearRadius(7);
+const R_ALPHA = nuclearRadius(4);
+const R_TRITON = nuclearRadius(3);
+const R_BI = nuclearRadius(209);
+const TARGET_X = 748;
+const TARGET_Y = 248;
+const SCALE = 13;
+const TARGET_RADIUS = R_BI * SCALE;
+const LEFT_EDGE = 42;
+const RIGHT_EDGE = 1058;
+const MU = 6.79 * 931.49410242;
+const K_IN = 1.43996448 * 3 * 83;
+const K_OUT = 1.43996448 * 2 * 84;
+const E_IN = 38.72;
+
+function svgElement(tag, attributes = {}, text = "") {
+  const element = document.createElementNS(SVG_NS, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (text) element.textContent = text;
+  return element;
+}
+
+function append(parent, tag, attributes = {}, text = "") {
+  const element = svgElement(tag, attributes, text);
+  parent.appendChild(element);
+  return element;
+}
+
+function line(parent, x1, y1, x2, y2, attributes = {}) {
+  return append(parent, "line", { x1, y1, x2, y2, ...attributes });
+}
+
+function circle(parent, x, y, radius, attributes = {}) {
+  return append(parent, "circle", { cx: x, cy: y, r: radius, ...attributes });
+}
+
+function text(parent, x, y, value, attributes = {}) {
+  return append(parent, "text", { x, y, ...attributes }, value);
+}
+
+function mathLabel(parent, x, y, base, subscript = "", attributes = {}) {
+  const element = text(parent, x, y, "", attributes);
+  element.appendChild(svgElement("tspan", { "font-style": "italic" }, base));
+  if (subscript) element.appendChild(svgElement("tspan", { "baseline-shift": "sub", "font-size": "68%" }, subscript));
+  return element;
+}
+
+function pathFromPoints(points) {
+  return points.map(([x, y], index) => `${index === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`).join(" ");
+}
+
+function orbit({ b, k, energy }) {
+  const startRadius = 60;
+  const speed = Math.sqrt(2 * (energy - k / startRadius) / MU);
+  let x = -startRadius;
+  let y = -b;
+  let vx = speed;
+  let vy = 0;
+  let time = 0;
+  const points = [];
+  let minimumRadius = Infinity;
+  let minimumIndex = 0;
+  let passedMinimum = false;
+  let steps = 0;
+
+  while (time < 3400) {
+    const radius = Math.hypot(x, y);
+    const isMinimum = radius < minimumRadius;
+    if (isMinimum) {
+      minimumRadius = radius;
+    }
+    if (steps % 3 === 0 || isMinimum) {
+      points.push([x, y]);
+    }
+    if (isMinimum) minimumIndex = points.length - 1;
+    steps += 1;
+
+    const accelerationX = k * x / (MU * radius ** 3);
+    const accelerationY = k * y / (MU * radius ** 3);
+    const dt = Math.min(0.025, 0.0018 * Math.max(radius, 1));
+    x += vx * dt + 0.5 * accelerationX * dt * dt;
+    y += vy * dt + 0.5 * accelerationY * dt * dt;
+
+    const nextRadius = Math.hypot(x, y);
+    const nextAccelerationX = k * x / (MU * nextRadius ** 3);
+    const nextAccelerationY = k * y / (MU * nextRadius ** 3);
+    vx += 0.5 * (accelerationX + nextAccelerationX) * dt;
+    vy += 0.5 * (accelerationY + nextAccelerationY) * dt;
+    time += dt;
+
+    if (minimumRadius < 30 && (x > -56 || (passedMinimum && x < -54))) {
+      if (x > -55) passedMinimum = true;
+      if (passedMinimum && (x > 92 || (x < -54 && time > 80))) break;
+    }
+  }
+
+  return { points, minimumIndex };
+}
+
+function mapPoints(points, targetX, targetY, scale) {
+  return points.map(([x, y]) => [targetX + x * scale, targetY + y * scale]);
+}
+
+function findClusterPoint(points) {
+  return points.find(([x]) => x > 220) ?? points[Math.floor(points.length * 0.5)];
+}
+
+export function renderReactionDiagram(state) {
+  const geometry = document.querySelector("#diagram-geometry");
+  const labels = document.querySelector("#diagram-labels");
+  geometry.replaceChildren();
+  labels.replaceChildren();
+
+  const sign = Math.sign(state.b);
+  const asymptoteY = TARGET_Y - state.b * SCALE;
+  const incomingOrbit = orbit({ b: state.b, k: K_IN, energy: E_IN });
+  const incomingMinimum = incomingOrbit.points[incomingOrbit.minimumIndex];
+  const incomingMinimumRadius = Math.hypot(incomingMinimum[0], incomingMinimum[1]);
+  const incomingScale = state.di / incomingMinimumRadius;
+  const incomingPoints = incomingOrbit.points
+    .slice(0, incomingOrbit.minimumIndex + 1)
+    .map(([x, y]) => [x * incomingScale, y * incomingScale]);
+  const incomingScreen = mapPoints(incomingPoints, TARGET_X, TARGET_Y, SCALE);
+  const perihelionScreen = incomingScreen[incomingScreen.length - 1];
+
+  const outgoingA = K_OUT / (2 * state.ef);
+  const outgoingB = Math.abs(state.b) < 1e-9
+    ? 0
+    : Math.sqrt(Math.max(0, state.df * (state.df - 2 * outgoingA)));
+  const outgoingBIsMirrored = Math.sign(state.b || 1) * outgoingB;
+  const outgoingOrbit = orbit({ b: outgoingBIsMirrored, k: K_OUT, energy: state.ef });
+  const outgoingMinimum = outgoingOrbit.points[outgoingOrbit.minimumIndex];
+  const outgoingMinimumRadius = Math.hypot(outgoingMinimum[0], outgoingMinimum[1]);
+  const rotation = Math.atan2(incomingMinimum[1], incomingMinimum[0]) - Math.atan2(outgoingMinimum[1], outgoingMinimum[0]);
+  const outgoingScale = state.df / outgoingMinimumRadius;
+  const outgoingPoints = outgoingOrbit.points
+    .slice(outgoingOrbit.minimumIndex)
+    .map(([x, y]) => {
+      const rotatedX = x * Math.cos(rotation) - y * Math.sin(rotation);
+      const rotatedY = x * Math.sin(rotation) + y * Math.cos(rotation);
+      return [rotatedX * outgoingScale, rotatedY * outgoingScale];
+    });
+  const outgoingScreen = mapPoints(outgoingPoints, TARGET_X, TARGET_Y, SCALE);
+  const outgoingStart = outgoingScreen[0];
+
+  line(geometry, LEFT_EDGE, TARGET_Y, RIGHT_EDGE, TARGET_Y, {
+    stroke: "#425766",
+    "stroke-width": 1,
+    "stroke-dasharray": "4 7"
+  });
+  text(labels, 973, TARGET_Y - 11, "束流轴", { class: "svg-small" });
+  text(labels, 42, 38, "散射平面 · 质心系示意", { class: "svg-small" });
+
+  line(geometry, 85, TARGET_Y, 85, asymptoteY, { stroke: "#e4b66a", "stroke-width": 1.4 });
+  line(geometry, 80, TARGET_Y, 90, TARGET_Y, { stroke: "#e4b66a" });
+  line(geometry, 80, asymptoteY, 90, asymptoteY, { stroke: "#e4b66a" });
+  line(geometry, 85, asymptoteY, TARGET_X - 180, asymptoteY, {
+    stroke: "#7f96a4",
+    "stroke-width": 1,
+    "stroke-dasharray": "5 6"
+  });
+
+  if (sign === 0) {
+    mathLabel(labels, 103, TARGET_Y - 15, "b", "", { class: "svg-math" });
+    text(labels, 123, TARGET_Y - 15, "= 0", { class: "svg-small" });
+  } else {
+    mathLabel(labels, 103, (TARGET_Y + asymptoteY) / 2 + 6, "b", "", { class: "svg-math" });
+  }
+
+  append(geometry, "path", {
+    d: pathFromPoints(incomingScreen),
+    fill: "none",
+    stroke: "#e4b66a",
+    "stroke-width": 2.2,
+    "stroke-linecap": "round",
+    "marker-end": "url(#arrow-amber)"
+  });
+  append(geometry, "path", {
+    d: pathFromPoints(outgoingScreen),
+    fill: "none",
+    stroke: "#7bc4d5",
+    "stroke-width": 2.2,
+    "stroke-linecap": "round",
+    "marker-end": "url(#arrow-cyan)"
+  });
+
+  const clusterPoint = findClusterPoint(incomingScreen);
+  text(labels, clusterPoint[0], clusterPoint[1] - 48, "入射 ⁷Li", { class: "svg-label", "text-anchor": "middle" });
+  circle(geometry, clusterPoint[0], clusterPoint[1], R_LI * SCALE, {
+    fill: "#244451",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.4
+  });
+  text(labels, clusterPoint[0], clusterPoint[1] + 5, "⁷Li", {
+    class: "svg-nucleus",
+    "text-anchor": "middle",
+    "font-size": "11px"
+  });
+
+  circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
+    fill: "#203745",
+    stroke: "#6c8999",
+    "stroke-width": 1.4
+  });
+  text(labels, TARGET_X, TARGET_Y - 4, "²⁰⁹Bi", { class: "svg-nucleus", "text-anchor": "middle" });
+  text(labels, TARGET_X, TARGET_Y + 19, "靶核", { class: "svg-small", "text-anchor": "middle" });
+  text(labels, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
+    class: "svg-small",
+    "text-anchor": "middle"
+  });
+
+  line(geometry, TARGET_X, TARGET_Y, outgoingStart[0], outgoingStart[1], {
+    stroke: "#7bc4d5",
+    "stroke-width": 1,
+    "stroke-dasharray": "3 5"
+  });
+  const towardTargetX = TARGET_X - perihelionScreen[0];
+  const towardTargetY = TARGET_Y - perihelionScreen[1];
+  const towardTargetLength = Math.hypot(towardTargetX, towardTargetY);
+  const unitTowardTargetX = towardTargetX / towardTargetLength;
+  const unitTowardTargetY = towardTargetY / towardTargetLength;
+  const targetSurfaceX = TARGET_X - unitTowardTargetX * TARGET_RADIUS;
+  const targetSurfaceY = TARGET_Y - unitTowardTargetY * TARGET_RADIUS;
+  const clusterCenterX = perihelionScreen[0];
+  const clusterCenterY = perihelionScreen[1];
+  const alphaShiftX = outgoingStart[0] - clusterCenterX;
+  const alphaShiftY = outgoingStart[1] - clusterCenterY;
+  const tritonCenterX = clusterCenterX - (4 / 3) * alphaShiftX;
+  const tritonCenterY = clusterCenterY - (4 / 3) * alphaShiftY;
+
+  circle(geometry, clusterCenterX, clusterCenterY, R_LI * SCALE, {
+    fill: "none",
+    stroke: "#7f96a4",
+    "stroke-width": 1,
+    "stroke-dasharray": "3 4"
+  });
+  circle(geometry, tritonCenterX, tritonCenterY, R_TRITON * SCALE, {
+    fill: "#504330",
+    "fill-opacity": ".55",
+    stroke: "#e4b66a",
+    "stroke-width": 1.2,
+    "stroke-dasharray": "3 3"
+  });
+  text(labels, tritonCenterX + 8, tritonCenterY + 8, "t", { class: "svg-label", "text-anchor": "middle", "font-size": "10px" });
+  circle(geometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
+  circle(geometry, tritonCenterX, tritonCenterY, 2.5, { fill: "#e4b66a" });
+  line(geometry, tritonCenterX, tritonCenterY, targetSurfaceX, targetSurfaceY, {
+    stroke: "#e4b66a",
+    "stroke-width": 1.2,
+    "stroke-dasharray": "3 5",
+    "marker-end": "url(#arrow-amber)"
+  });
+  text(labels, (perihelionScreen[0] + TARGET_X) / 2 - 22, (perihelionScreen[1] + TARGET_Y) / 2 - 8, "t 转移", {
+    class: "svg-small",
+    "text-anchor": "middle"
+  });
+  const alphaPoint = outgoingScreen.find(([, y]) => y > 105 && y < 185) ?? outgoingScreen[0];
+  text(labels, alphaPoint[0] + 28, alphaPoint[1] - 17, "出射 α", { class: "svg-small" });
+  circle(geometry, outgoingStart[0], outgoingStart[1], R_ALPHA * SCALE, {
+    fill: "#244451",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.5
+  });
+  text(labels, outgoingStart[0], outgoingStart[1] + 4, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+  const cLiLabelX = clusterCenterX - 70;
+  const cLiLabelY = clusterCenterY - 61;
+  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 30, cLiLabelY + 5, {
+    stroke: "#7f96a4",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-small", "text-anchor": "end" });
+  const cAlphaLabelX = outgoingStart[0] + 54;
+  const cAlphaLabelY = outgoingStart[1] - 54;
+  line(geometry, outgoingStart[0] + 4, outgoingStart[1] - 4, cAlphaLabelX + 7, cAlphaLabelY + 5, {
+    stroke: "#7bc4d5",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-small", fill: "#7bc4d5" });
+  const cTritonLabelX = tritonCenterX - 52;
+  const cTritonLabelY = tritonCenterY + 45;
+  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 35, cTritonLabelY - 5, {
+    stroke: "#e4b66a",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 3"
+  });
+  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-small", fill: "#e4b66a", "text-anchor": "end" });
+
+  append(geometry, "rect", {
+    x: 42,
+    y: 500,
+    width: 654,
+    height: 220,
+    rx: 4,
+    fill: "#0c1821",
+    stroke: "#263946"
+  });
+  text(labels, 60, 515, "接触区放大 · 沿两核中心连线展开（方向旋正）", { class: "svg-small" });
+
+  const insetTargetX = 122;
+  const insetY = 595;
+  const insetScale = 10;
+  const insetDiX = insetTargetX + state.di * insetScale;
+  const insetDfX = insetTargetX + state.df * insetScale;
+  line(geometry, insetTargetX, insetY, insetDfX + 22, insetY, {
+    stroke: "#425766",
+    "stroke-width": 1,
+    "stroke-dasharray": "3 5"
+  });
+  line(geometry, insetTargetX, insetY, insetDfX, insetY, {
+    stroke: "#7bc4d5",
+    "stroke-width": 1,
+    "stroke-dasharray": "2 4",
+    opacity: ".7"
+  });
+  circle(geometry, insetTargetX, insetY, R_BI * insetScale, { fill: "#203745", stroke: "#6c8999" });
+  text(labels, insetTargetX, insetY + 4, "Bi", { class: "mini-svg-label", "text-anchor": "middle" });
+  circle(geometry, insetTargetX, insetY, 2.5, { fill: "#e4b66a" });
+  circle(geometry, insetDiX, insetY, 5, { fill: "#e4b66a" });
+  circle(geometry, insetDfX, insetY, 5, { fill: "#7bc4d5" });
+  text(labels, insetDiX - 8, insetY - 15, "C(⁷Li)", { class: "svg-small", "text-anchor": "end" });
+  text(labels, insetDfX + 8, insetY + 28, "C(α)", { class: "svg-small" });
+
+  line(geometry, insetTargetX, insetY + 28, insetDiX, insetY + 28, { stroke: "#e4b66a", "stroke-width": 1.4 });
+  line(geometry, insetTargetX, insetY + 22, insetTargetX, insetY + 34, { stroke: "#e4b66a" });
+  line(geometry, insetDiX, insetY + 22, insetDiX, insetY + 34, { stroke: "#e4b66a" });
+  text(labels, (insetTargetX + insetDiX) / 2, insetY + 47, `Dᵢ = ${state.di.toFixed(2)} fm`, {
+    class: "svg-small",
+    "text-anchor": "middle"
+  });
+
+  line(geometry, insetDiX, insetY + 57, insetDfX, insetY + 57, {
+    stroke: "#e4b66a",
+    "stroke-width": 2.4,
+    "marker-end": "url(#arrow-amber)"
+  });
+  line(geometry, insetDiX, insetY + 51, insetDiX, insetY + 63, { stroke: "#e4b66a" });
+  text(labels, (insetDiX + insetDfX) / 2, insetY + 76, `d = ${state.d.toFixed(2)} fm`, {
+    class: "svg-small",
+    "text-anchor": "middle"
+  });
+  text(labels, insetTargetX, insetY + 91, `D_f = D_i + d = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
+  text(labels, insetTargetX + 170, insetY + 91, "d = C(⁷Li) → C(α)", { class: "svg-small", fill: "#e4b66a" });
+
+  line(geometry, 720, 561, 756, 561, { stroke: "#e4b66a", "stroke-width": 2 });
+  text(labels, 767, 565, "入射 ⁷Li 轨道", { class: "svg-small" });
+  line(geometry, 720, 591, 756, 591, { stroke: "#7bc4d5", "stroke-width": 2 });
+  text(labels, 767, 595, "出射 α 轨道", { class: "svg-small" });
+  line(geometry, 720, 621, 756, 621, { stroke: "#7f96a4", "stroke-width": 1, "stroke-dasharray": "4 5" });
+  text(labels, 767, 625, "中心连线 / 辅助线", { class: "svg-small" });
+
+  const dLabel = `d = ${state.d.toFixed(2)} fm`;
+  text(labels, 720, 535, `Dᵢ = ${state.di.toFixed(2)} fm · D_f = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
+  text(labels, 720, 656, dLabel, { class: "svg-small", fill: "#e4b66a" });
+}
+
+export function renderImpactCurve(svg) {
+  const width = 900;
+  const height = 300;
+  const left = 68;
+  const right = 24;
+  const top = 26;
+  const bottom = 46;
+  const bMin = -18;
+  const bMax = 18;
+  const diMin = 8;
+  const diMax = 25;
+  const xFor = (b) => left + (b - bMin) / (bMax - bMin) * (width - left - right);
+  const yFor = (di) => height - bottom - (di - diMin) / (diMax - diMin) * (height - top - bottom);
+  svg.replaceChildren();
+
+  for (const di of [8, 12, 16, 20, 24]) {
+    append(svg, "line", {
+      x1: left, y1: yFor(di), x2: width - right, y2: yFor(di),
+      class: "chart-grid"
+    });
+    text(svg, left - 12, yFor(di) + 4, String(di), { class: "chart-tick", "text-anchor": "end" });
+  }
+  for (const b of [-18, -9, 0, 9, 18]) {
+    append(svg, "line", {
+      x1: xFor(b), y1: top, x2: xFor(b), y2: height - bottom,
+      class: "chart-grid"
+    });
+    text(svg, xFor(b), height - bottom + 20, String(b), { class: "chart-tick", "text-anchor": "middle" });
+  }
+  append(svg, "line", { x1: left, y1: height - bottom, x2: width - right, y2: height - bottom, class: "chart-axis" });
+  append(svg, "line", { x1: left, y1: top, x2: left, y2: height - bottom, class: "chart-axis" });
+  text(svg, width - right, height - 12, "碰撞参数 b (fm)", { class: "chart-label", "text-anchor": "end" });
+  text(svg, left - 8, top - 8, "Dᵢ (fm)", { class: "chart-label", "text-anchor": "start" });
+
+  const points = [];
+  for (let b = bMin; b <= bMax + 0.01; b += 0.25) {
+    points.push([xFor(b), yFor(deriveGeometry(b, 1.2).di)]);
+  }
+  append(svg, "path", { d: pathFromPoints(points), class: "chart-curve" });
+
+  for (const [b, label, anchor] of [[-10, "b = −10", "middle"], [0, "b = 0", "middle"], [8, "b = 8", "middle"], [18, "b = 18", "end"]]) {
+    const di = deriveGeometry(b, 1.2).di;
+    const x = xFor(b);
+    const y = yFor(di);
+    append(svg, "line", { x1: x, y1: y, x2: x, y2: height - bottom, class: "chart-guide" });
+    append(svg, "circle", { cx: x, cy: y, r: 4.5, class: "chart-mark" });
+    text(svg, x, y - 12, label, { class: "chart-value", "text-anchor": anchor });
+  }
+  text(svg, left + 8, height - 12, "b 与 Dᵢ 一一对应；曲线左右对称", { class: "chart-label" });
+}
+

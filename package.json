@@ -1,6 +1,6 @@
 {
   "name": "qopt-model-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "description": "Qopt Model 交互式科研网页（Cloudflare Pages）",

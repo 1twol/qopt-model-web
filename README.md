@@ -2,7 +2,7 @@
 
 Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub 集成自动部署。
 
-> 当前状态：**脚手架**（2026-11-22）。只包含占位页、文档规范和本地校验流程，尚未接入任何模型页面内容。
+> 当前状态：**图解页开发中**（2026-11-22）。首页是“反冲距离”交互式物理图解；完整模型页面尚未接入。
 
 ## 与旧页面的关系
 
@@ -14,14 +14,21 @@ Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub �
 
 | 路径 | 作用 |
 | --- | --- |
-| `public/` | 唯一部署目录（Cloudflare Workers 静态资源） |
-| `public/index.html` | 占位首页 |
+| `public/` | 唯一部署目录（Cloudflare Pages） |
+| `public/index.html` | 反冲距离交互式图解 |
 | `public/404.html` | 自定义 404 |
 | `public/_headers` | 安全响应头（CSP 等） |
 | `wrangler.toml` | Pages 项目名称与静态输出目录 |
 | `scripts/` | 本地预览与校验脚本（零第三方运行时依赖） |
 | `docs/` | 架构、内容、部署、测试文档 |
 | `AGENTS.md` | 对后续开发者的硬性约束 |
+
+截图完成后由模型移动到 `.screenshots/archive/`，不进入 Git；不要留在用户目录或项目根目录。
+
+## 当前页面
+
+- `/`：物理图解 01 —— 反冲距离 `d`。包含真实库仑轨道积分、`b / d` 联动、接触区放大图、`b→D_i` 关系曲线，以及按 `R=1.2A^(1/3) fm` 统一缩放的核半径。
+- 参考：Schiffer 1973、Buttle–Goldfarb 1971、Cook 2019；详见页底“依据与延伸阅读”。
 
 ## 本地开发
 
@@ -55,7 +62,7 @@ npm run deploy
 
 - `AGENTS.md`：开发约束与验收门槛
 - `docs/ARCHITECTURE.md`：托管架构与扩展边界
-- `docs/CONTENT.md`：页面内容规划（待定）
+- `docs/CONTENT.md`：页面内容规划与数值引用约束
 - `docs/DEPLOYMENT.md`：Cloudflare 部署与回滚
 - `docs/TESTING.md`：测试范围与人工验收清单
 - `CHANGELOG.md`：变更记录

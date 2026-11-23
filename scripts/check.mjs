@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { createStaticServer } from "./lib/static-server.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -49,6 +49,8 @@ const REQUIRED_FILES = [
   "public/favicon.svg",
   "public/index.html",
   "public/scripts/app.js",
+  "public/scripts/diagram.js",
+  "public/scripts/physics.js",
   "public/styles/main.css",
   "scripts/check.mjs",
   "scripts/check-deploy.mjs",
@@ -101,6 +103,21 @@ await check("wrangler.toml Pages 配置", async () => {
   return "Pages + public";
 });
 
+await check("反冲距离物理读数", async () => {
+  const { deriveGeometry, nuclearRadius } = await import(pathToFileURL(path.join(publicDir, "scripts/physics.js")).href);
+  const symmetric = deriveGeometry(8, 1.2);
+  const mirrored = deriveGeometry(-8, 1.2);
+  const headOn = deriveGeometry(0, 1.2);
+  assert(Math.abs(symmetric.di - mirrored.di) < 1e-9, "±b 的 D_i 应相同");
+  assert(Math.abs(symmetric.qOpt - mirrored.qOpt) < 1e-9, "±b 的 Q_opt 应相同");
+  assert(Math.abs(symmetric.df - symmetric.di - 1.2) < 1e-9, "D_f 必须等于 D_i + d");
+  assert(Math.abs(headOn.di - 2 * headOn.ai) < 1e-9, "b=0 时 D_i 应等于 2a_i");
+  assert(symmetric.alphaEnergy > 0 && symmetric.alphaEnergy < 40.02, "出射 α 能量应在物理范围内");
+  assert(Math.abs(nuclearRadius(7) - 2.3) < 0.01, "⁷Li 半径应按 R=1.2A^(1/3)");
+  assert(Math.abs(nuclearRadius(209) - 7.12) < 0.01, "²⁰⁹Bi 半径应按 R=1.2A^(1/3)");
+  return `${symmetric.di.toFixed(2)} fm / ${symmetric.qOpt.toFixed(2)} MeV`;
+});
+
 await check("HTML 基本结构", async () => {
   for (const page of HTML_PAGES) {
     const html = await readProjectFile(page);
@@ -126,11 +143,18 @@ await check("无外部运行时资源", async () => {
 
   for (const file of files) {
     const text = await readProjectFile(file);
-    assert(!/(?:src|href)\s*=\s*["']https?:\/\//i.test(text), `${file}: 引用了外部 URL`);
+    const externalReferences = [...text.matchAll(/<(?:script|link|img|iframe)\b[^>]*\b(?:src|href)\s*=\s*["']https?:\/\//gi)];
+    for (const [tag] of externalReferences) {
+      if (/^<link\b/i.test(tag)) {
+        assert(!/\brel="(?:stylesheet|preload|modulepreload|icon)"/i.test(tag), `${file}: 引用了外部运行时资源`);
+      } else {
+        throw new Error(`${file}: 引用了外部运行时资源`);
+      }
+    }
     assert(!/url\(\s*["']?https?:\/\//i.test(text), `${file}: CSS 引用了外部 URL`);
   }
 
-  return "仅同源资源";
+  return "仅同源运行时资源";
 });
 
 await check("本地引用完整", async () => {
@@ -143,9 +167,10 @@ await check("本地引用完整", async () => {
         continue;
       }
 
-      assert(!/^https?:\/\//i.test(ref), `${page}: 外部引用 ${ref}`);
-
       const clean = decodeURIComponent(ref.split("#")[0].split("?")[0]);
+      if (/^https?:\/\//i.test(clean)) {
+        continue;
+      }
       if (!clean) {
         continue;
       }
@@ -221,6 +246,8 @@ await check("无密钥特征", async () => {
     "public/_headers",
     "public/styles/main.css",
     "public/scripts/app.js",
+    "public/scripts/diagram.js",
+    "public/scripts/physics.js",
     "scripts/check.mjs",
     "scripts/check-deploy.mjs",
     "scripts/serve.mjs",
@@ -260,6 +287,8 @@ await check("本地 HTTP 冒烟", async () => {
     { path: "/404.html", status: 200, type: "text/html", includes: "404" },
     { path: "/styles/main.css", status: 200, type: "text/css" },
     { path: "/scripts/app.js", status: 200, type: "text/javascript" },
+    { path: "/scripts/diagram.js", status: 200, type: "text/javascript" },
+    { path: "/scripts/physics.js", status: 200, type: "text/javascript" },
     { path: "/favicon.svg", status: 200, type: "image/svg+xml" },
     { path: "/_headers", status: 404 },
     { path: "/missing-page", status: 404, type: "text/html", includes: "404" }
