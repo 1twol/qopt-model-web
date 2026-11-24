@@ -1,5 +1,5 @@
-import { deriveGeometry } from "./physics.js?v=20261124k";
-import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124k";
+import { deriveGeometry } from "./physics.js?v=20261124l";
+import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124l";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");
@@ -16,7 +16,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const format = (value, digits = 2) => Number(value).toFixed(digits);
 let currentDiagramFrame = null;
-let animationProgress = reduceMotion.matches ? 0.7 : 0.04;
+let animationProgress = reduceMotion.matches ? 0.76 : 0.04;
 let animationPlaying = !reduceMotion.matches;
 let animationVisible = false;
 let animationRequest = 0;
@@ -108,7 +108,7 @@ animationToggle.addEventListener("click", () => {
 
 reduceMotion.addEventListener("change", (event) => {
   if (event.matches) {
-    animationProgress = 0.7;
+    animationProgress = 0.76;
     pauseAnimation();
     renderCurrentAnimation();
   }

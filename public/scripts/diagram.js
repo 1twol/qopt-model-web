@@ -187,6 +187,11 @@ function trimVisibleTrack(points) {
   return visible.length >= 2 ? visible : points.slice(0, Math.min(2, points.length));
 }
 
+function trimIncomingTrack(points) {
+  const startIndex = points.findIndex(([x]) => x >= 190);
+  return startIndex >= 0 ? points.slice(startIndex) : points;
+}
+
 function lithiumClusterCenters(centerX, centerY, angle) {
   const alphaRadius = R_ALPHA * SCALE;
   const tritonRadius = R_TRITON * SCALE;
@@ -208,33 +213,20 @@ function lithiumClusterCenters(centerX, centerY, angle) {
   };
 }
 
-function drawLithiumCluster(geometry, labels, centerX, centerY, angle = 0, showLabels = true) {
-  const alphaRadius = R_ALPHA * SCALE;
-  const tritonRadius = R_TRITON * SCALE;
-  const centers = lithiumClusterCenters(centerX, centerY, angle);
-  const [alphaX, alphaY] = centers.alpha;
-  const [tritonX, tritonY] = centers.triton;
-  const [envelopeX, envelopeY] = centers.envelope;
-
-  circle(geometry, envelopeX, envelopeY, centers.separation, {
+function drawBoundLithium(parent, centerX, centerY, opacity, showLabel = true) {
+  circle(parent, centerX, centerY, R_LI_CLUSTER * SCALE, {
     fill: "#17323f",
-    "fill-opacity": ".92",
+    "fill-opacity": ".9",
     stroke: "#7bc4d5",
-    "stroke-width": 1.4
+    "stroke-width": 1.4,
+    opacity: opacity.toFixed(3)
   });
-  circle(geometry, alphaX, alphaY, alphaRadius, {
-    fill: "#244451",
-    stroke: "#7bc4d5",
-    "stroke-width": 1.2
-  });
-  circle(geometry, tritonX, tritonY, tritonRadius, {
-    fill: "#504330",
-    stroke: "#e4b66a",
-    "stroke-width": 1.2
-  });
-  if (showLabels) {
-    text(labels, alphaX, alphaY + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
-    text(labels, tritonX, tritonY + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
+  if (showLabel) {
+    text(parent, centerX, centerY + 6, "⁷Li", {
+      class: "svg-key",
+      "text-anchor": "middle",
+      opacity: opacity.toFixed(3)
+    });
   }
 }
 
@@ -307,13 +299,22 @@ export function renderReactionAnimation(frame, progress) {
   }
   if (p >= OUTGOING_START) {
     const distanceFocus = smoothstep(OUTGOING_START, 0.74, p);
-    line(layer, frame.insetBand.startX, frame.insetBand.y, frame.insetBand.endX, frame.insetBand.y, {
+    const opened = smoothstep(OUTGOING_START, 0.78, p);
+    const currentX = frame.insetBand.startX + (frame.insetBand.endX - frame.insetBand.startX) * opened;
+    line(layer, frame.insetBand.startX, frame.insetBand.y, currentX, frame.insetBand.y, {
       stroke: "#e4b66a",
-      "stroke-width": 9,
+      "stroke-width": 3,
       "stroke-linecap": "round",
-      opacity: (distanceFocus * 0.16).toFixed(3)
+      "marker-end": "url(#arrow-amber)",
+      opacity: (distanceFocus * 0.95).toFixed(3)
     });
-    circle(layer, frame.insetBand.endX, frame.insetBand.y, 7, {
+    circle(layer, frame.insetBand.startX, frame.insetBand.y, 5, {
+      fill: "none",
+      stroke: "#e4b66a",
+      "stroke-width": 1.5,
+      opacity: (distanceFocus * 0.8).toFixed(3)
+    });
+    circle(layer, currentX, frame.insetBand.y, 7, {
       fill: "none",
       stroke: "#e4b66a",
       "stroke-width": 1.5,
@@ -338,9 +339,7 @@ export function renderReactionAnimation(frame, progress) {
       ? pointAtTrack(frame.incomingTrack, approachProgress)
       : frame.perihelionScreen;
     const fadeOut = 1 - smoothstep(APPROACH_END, SPLIT_END, p);
-    const fadeIn = smoothstep(0, 0.025, p);
-    const opacity = Math.max(0, Math.min(fadeIn, fadeOut));
-    const angle = Math.atan2(TARGET_Y - y, TARGET_X - x);
+    const opacity = Math.max(0, fadeOut);
     const movingCluster = append(layer, "g", { opacity: opacity.toFixed(3) });
 
     circle(movingCluster, x, y, R_LI_CLUSTER * SCALE + 6, {
@@ -349,11 +348,7 @@ export function renderReactionAnimation(frame, progress) {
       "stroke-width": 1,
       opacity: ".2"
     });
-    text(movingCluster, x, y - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
-      class: "svg-key",
-      "text-anchor": "middle"
-    });
-    drawLithiumCluster(movingCluster, movingCluster, x, y, angle, p < APPROACH_END);
+    drawBoundLithium(movingCluster, x, y, opacity, p < APPROACH_END);
   }
 
   if (p >= APPROACH_END - 0.01) {
@@ -440,6 +435,45 @@ export function renderReactionAnimation(frame, progress) {
         opacity: recoilOpacity.toFixed(3)
       });
     }
+
+    const distanceOpacity = smoothstep(ABSORB_END, 0.76, p);
+    const [liX, liY] = frame.perihelionScreen;
+    const [alphaX, alphaY] = frame.outgoingStart;
+    const middleX = (liX + alphaX) / 2;
+    const middleY = (liY + alphaY) / 2;
+    const labelX = Math.max(liX, alphaX) + 16;
+    const labelY = Math.max(liY, alphaY) + 38;
+
+    circle(layer, liX, liY, 8, {
+      fill: "none",
+      stroke: "#dff7ff",
+      "stroke-width": 1.4,
+      opacity: (distanceOpacity * 0.8).toFixed(3)
+    });
+    circle(layer, alphaX, alphaY, 8, {
+      fill: "none",
+      stroke: "#7bc4d5",
+      "stroke-width": 1.4,
+      opacity: (distanceOpacity * 0.8).toFixed(3)
+    });
+    line(layer, liX, liY, alphaX, alphaY, {
+      stroke: "#e4b66a",
+      "stroke-width": 2.4,
+      "stroke-linecap": "round",
+      "marker-end": "url(#arrow-amber)",
+      opacity: distanceOpacity.toFixed(3)
+    });
+    line(layer, middleX, middleY, labelX - 4, labelY - 4, {
+      stroke: "#e4b66a",
+      "stroke-width": 1,
+      "stroke-dasharray": "2 3",
+      opacity: (distanceOpacity * 0.7).toFixed(3)
+    });
+    text(layer, labelX, labelY, `d = ${frame.dValue.toFixed(2)} fm`, {
+      class: "svg-callout",
+      fill: "#e4b66a",
+      opacity: distanceOpacity.toFixed(3)
+    });
   }
 }
 
@@ -565,8 +599,8 @@ export function renderReactionDiagram(state) {
 
   circle(transferGeometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
     fill: "none",
-    stroke: "#7f96a4",
-    "stroke-width": 1,
+    stroke: "#7bc4d5",
+    "stroke-width": 1.2,
     "stroke-dasharray": "3 4"
   });
   circle(contactGeometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
@@ -653,7 +687,8 @@ export function renderReactionDiagram(state) {
   line(geometry, insetDiX, insetY + 57, insetDfX, insetY + 57, {
     stroke: "#e4b66a",
     "stroke-width": 2.4,
-    "marker-end": "url(#arrow-amber)"
+    "marker-end": "url(#arrow-amber)",
+    opacity: ".35"
   });
   line(geometry, insetDiX, insetY + 51, insetDiX, insetY + 63, { stroke: "#e4b66a" });
   text(labels, (insetDiX + insetDfX) / 2, insetY + 73, `d = ${state.d.toFixed(2)} fm`, {
@@ -675,13 +710,14 @@ export function renderReactionDiagram(state) {
   text(labels, 720, 656, dLabel, { class: "svg-small", fill: "#e4b66a" });
 
   return {
-    incomingTrack: makeTrack(incomingScreen),
+    incomingTrack: makeTrack(trimIncomingTrack(incomingScreen)),
     outgoingTrack: makeTrack(trimVisibleTrack(outgoingScreen)),
     perihelionScreen,
     outgoingStart,
     alphaStart: splitCenters.alpha,
     tritonStart: splitCenters.triton,
     targetSurface: [targetSurfaceX, targetSurfaceY],
+    dValue: state.d,
     insetBand: { startX: insetDiX, endX: insetDfX, y: insetY + 57 },
     contactLayers: [contactGeometry, contactLabels],
     transferLayers: [transferGeometry, transferLabels]
