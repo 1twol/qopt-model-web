@@ -1,5 +1,5 @@
-import { deriveGeometry } from "./physics.js?v=20261124j";
-import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124j";
+import { deriveGeometry } from "./physics.js?v=20261124k";
+import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124k";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");
@@ -7,16 +7,18 @@ const resetButton = document.querySelector("#reset-parameters");
 const animationToggle = document.querySelector("#animation-toggle");
 const animationIcon = animationToggle.querySelector(".animation-toggle-icon");
 const animationLabel = animationToggle.querySelector(".animation-toggle-label");
+const diagramViewport = document.querySelector(".diagram-frame");
 const impactCards = document.querySelectorAll("[data-impact]");
 const DEFAULT_B = "8";
 const DEFAULT_D = "1.2";
-const CYCLE_MS = 9000;
+const CYCLE_MS = 11000;
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const format = (value, digits = 2) => Number(value).toFixed(digits);
 let currentDiagramFrame = null;
-let animationProgress = reduceMotion.matches ? 0.32 : 0.04;
+let animationProgress = reduceMotion.matches ? 0.7 : 0.04;
 let animationPlaying = !reduceMotion.matches;
+let animationVisible = false;
 let animationRequest = 0;
 let lastAnimationTime = 0;
 
@@ -32,7 +34,7 @@ function renderCurrentAnimation() {
 }
 
 function animationTick(timestamp) {
-  if (!animationPlaying) return;
+  if (!animationPlaying || !animationVisible) return;
   if (!lastAnimationTime) lastAnimationTime = timestamp;
   const elapsed = Math.min(timestamp - lastAnimationTime, 64);
   lastAnimationTime = timestamp;
@@ -41,13 +43,19 @@ function animationTick(timestamp) {
   animationRequest = requestAnimationFrame(animationTick);
 }
 
+function scheduleAnimation() {
+  cancelAnimationFrame(animationRequest);
+  lastAnimationTime = 0;
+  if (animationPlaying && animationVisible) {
+    animationRequest = requestAnimationFrame(animationTick);
+  }
+}
+
 function playAnimation() {
   if (animationPlaying) return;
   animationPlaying = true;
-  lastAnimationTime = 0;
   updateAnimationControl();
-  cancelAnimationFrame(animationRequest);
-  animationRequest = requestAnimationFrame(animationTick);
+  scheduleAnimation();
 }
 
 function pauseAnimation() {
@@ -100,7 +108,7 @@ animationToggle.addEventListener("click", () => {
 
 reduceMotion.addEventListener("change", (event) => {
   if (event.matches) {
-    animationProgress = 0.32;
+    animationProgress = 0.7;
     pauseAnimation();
     renderCurrentAnimation();
   }
@@ -126,6 +134,22 @@ function resetDefaults() {
 renderImpactCurve(document.querySelector("#impact-curve"));
 resetDefaults();
 updateAnimationControl();
-if (animationPlaying) animationRequest = requestAnimationFrame(animationTick);
+
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    animationVisible = entry.isIntersecting;
+    if (animationVisible) {
+      scheduleAnimation();
+    } else {
+      cancelAnimationFrame(animationRequest);
+      lastAnimationTime = 0;
+    }
+  }, { threshold: 0.35 });
+  observer.observe(diagramViewport);
+} else {
+  animationVisible = true;
+  scheduleAnimation();
+}
+
 window.addEventListener("pageshow", resetDefaults);
 

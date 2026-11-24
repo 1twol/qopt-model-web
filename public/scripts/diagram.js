@@ -111,11 +111,6 @@ function clamp01(value) {
   return Math.min(1, Math.max(0, value));
 }
 
-function easeInOutCubic(value) {
-  const t = clamp01(value);
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
-
 function makeTrack(points) {
   const distances = [0];
   let total = 0;
@@ -158,6 +153,29 @@ function pointAtTrack(track, progress) {
   ];
 }
 
+function pathAtTrack(track, progress) {
+  if (!track || track.points.length < 2) return "";
+  const targetDistance = clamp01(progress) * track.total;
+  const points = [track.points[0]];
+
+  for (let index = 1; index < track.points.length; index += 1) {
+    if (track.distances[index] < targetDistance) {
+      points.push(track.points[index]);
+      continue;
+    }
+
+    points.push(pointAtTrack(track, progress));
+    break;
+  }
+
+  return pathFromPoints(points);
+}
+
+function smoothstep(start, end, value) {
+  const t = clamp01((value - start) / (end - start || 1));
+  return t * t * (3 - 2 * t);
+}
+
 function trimVisibleTrack(points) {
   const visible = [];
 
@@ -169,38 +187,99 @@ function trimVisibleTrack(points) {
   return visible.length >= 2 ? visible : points.slice(0, Math.min(2, points.length));
 }
 
-function drawLithiumCluster(geometry, labels, centerX, centerY) {
+function lithiumClusterCenters(centerX, centerY, angle) {
   const alphaRadius = R_ALPHA * SCALE;
   const tritonRadius = R_TRITON * SCALE;
   const separation = alphaRadius + tritonRadius;
-  const alphaX = centerX - (TRITON_MASS / LI_MASS) * separation;
-  const tritonX = centerX + (ALPHA_MASS / LI_MASS) * separation;
-  const envelopeX = (alphaX + tritonX) / 2;
+  const directionX = Math.cos(angle);
+  const directionY = Math.sin(angle);
+  const alphaOffset = -(TRITON_MASS / LI_MASS) * separation;
+  const tritonOffset = (ALPHA_MASS / LI_MASS) * separation;
+  const alphaX = centerX + directionX * alphaOffset;
+  const alphaY = centerY + directionY * alphaOffset;
+  const tritonX = centerX + directionX * tritonOffset;
+  const tritonY = centerY + directionY * tritonOffset;
 
-  circle(geometry, envelopeX, centerY, separation, {
+  return {
+    alpha: [alphaX, alphaY],
+    triton: [tritonX, tritonY],
+    envelope: [(alphaX + tritonX) / 2, (alphaY + tritonY) / 2],
+    separation
+  };
+}
+
+function drawLithiumCluster(geometry, labels, centerX, centerY, angle = 0, showLabels = true) {
+  const alphaRadius = R_ALPHA * SCALE;
+  const tritonRadius = R_TRITON * SCALE;
+  const centers = lithiumClusterCenters(centerX, centerY, angle);
+  const [alphaX, alphaY] = centers.alpha;
+  const [tritonX, tritonY] = centers.triton;
+  const [envelopeX, envelopeY] = centers.envelope;
+
+  circle(geometry, envelopeX, envelopeY, centers.separation, {
     fill: "#17323f",
     "fill-opacity": ".92",
     stroke: "#7bc4d5",
     "stroke-width": 1.4
   });
-  circle(geometry, alphaX, centerY, alphaRadius, {
+  circle(geometry, alphaX, alphaY, alphaRadius, {
     fill: "#244451",
     stroke: "#7bc4d5",
     "stroke-width": 1.2
   });
-  circle(geometry, tritonX, centerY, tritonRadius, {
+  circle(geometry, tritonX, tritonY, tritonRadius, {
     fill: "#504330",
     stroke: "#e4b66a",
     "stroke-width": 1.2
   });
-  text(labels, alphaX, centerY + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
-  text(labels, tritonX, centerY + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
+  if (showLabels) {
+    text(labels, alphaX, alphaY + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+    text(labels, tritonX, tritonY + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
+  }
 }
 
-const APPROACH_END = 0.56;
-const TRANSFER_END = 0.68;
-const OUTGOING_START = 0.57;
-const OUTGOING_END = 0.92;
+const APPROACH_END = 0.46;
+const SPLIT_END = 0.54;
+const ABSORB_END = 0.66;
+const OUTGOING_START = 0.64;
+const OUTGOING_END = 0.94;
+
+function drawAlphaActor(parent, x, y, opacity) {
+  circle(parent, x, y, R_ALPHA * SCALE, {
+    fill: "#244451",
+    "fill-opacity": ".55",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.5,
+    opacity: opacity.toFixed(3)
+  });
+  text(parent, x, y + 5, "α", {
+    class: "svg-nucleus",
+    "text-anchor": "middle",
+    opacity: opacity.toFixed(3)
+  });
+}
+
+function drawTritonActor(parent, x, y, opacity, scale = 1) {
+  const radius = R_TRITON * SCALE * scale;
+  circle(parent, x, y, radius, {
+    fill: "#504330",
+    "fill-opacity": ".78",
+    stroke: "#e4b66a",
+    "stroke-width": 1.4,
+    opacity: opacity.toFixed(3)
+  });
+  text(parent, x, y + 5, "t", {
+    class: "svg-nucleus",
+    "text-anchor": "middle",
+    opacity: opacity.toFixed(3)
+  });
+}
+
+function animationStage(progress) {
+  if (progress < APPROACH_END) return "接近";
+  if (progress < ABSORB_END) return "转移";
+  return "出射";
+}
 
 export function renderReactionAnimation(frame, progress) {
   const layer = document.querySelector("#diagram-animation");
@@ -211,78 +290,156 @@ export function renderReactionAnimation(frame, progress) {
   layer.dataset.progress = p.toFixed(3);
   if (!frame) return;
 
-  if (p < APPROACH_END + 0.025) {
-    const approach = easeInOutCubic(Math.min(1, p / APPROACH_END));
-    const [x, y] = pointAtTrack(frame.incomingTrack, approach);
-    const fadeIn = clamp01(p / 0.035);
-    const fadeOut = p > APPROACH_END ? 1 - (p - APPROACH_END) / 0.025 : 1;
+  const phase = animationStage(p);
+  text(layer, 1055, 38, `阶段 · ${phase}`, {
+    class: "svg-callout",
+    fill: "#e4b66a",
+    "text-anchor": "end"
+  });
+
+  const contactOpacity = 0.12 + 0.88 * smoothstep(0.38, 0.58, p);
+  for (const contactLayer of frame.contactLayers) {
+    contactLayer.setAttribute("opacity", contactOpacity.toFixed(3));
+  }
+  const transferOpacity = contactOpacity * (1 - smoothstep(0.6, ABSORB_END, p));
+  for (const transferLayer of frame.transferLayers) {
+    transferLayer.setAttribute("opacity", transferOpacity.toFixed(3));
+  }
+  if (p >= OUTGOING_START) {
+    const distanceFocus = smoothstep(OUTGOING_START, 0.74, p);
+    line(layer, frame.insetBand.startX, frame.insetBand.y, frame.insetBand.endX, frame.insetBand.y, {
+      stroke: "#e4b66a",
+      "stroke-width": 9,
+      "stroke-linecap": "round",
+      opacity: (distanceFocus * 0.16).toFixed(3)
+    });
+    circle(layer, frame.insetBand.endX, frame.insetBand.y, 7, {
+      fill: "none",
+      stroke: "#e4b66a",
+      "stroke-width": 1.5,
+      opacity: (distanceFocus * 0.8).toFixed(3)
+    });
+  }
+
+  const approachProgress = p < APPROACH_END ? Math.pow(p / APPROACH_END, 1.22) : 1;
+  if (approachProgress > 0) {
+    append(layer, "path", {
+      d: pathAtTrack(frame.incomingTrack, approachProgress),
+      fill: "none",
+      stroke: "#e4b66a",
+      "stroke-width": 2.2,
+      "stroke-linecap": "round",
+      opacity: ".85"
+    });
+  }
+
+  if (p < SPLIT_END + 0.01) {
+    const [x, y] = p < APPROACH_END
+      ? pointAtTrack(frame.incomingTrack, approachProgress)
+      : frame.perihelionScreen;
+    const fadeOut = 1 - smoothstep(APPROACH_END, SPLIT_END, p);
+    const fadeIn = smoothstep(0, 0.025, p);
     const opacity = Math.max(0, Math.min(fadeIn, fadeOut));
+    const angle = Math.atan2(TARGET_Y - y, TARGET_X - x);
     const movingCluster = append(layer, "g", { opacity: opacity.toFixed(3) });
 
+    circle(movingCluster, x, y, R_LI_CLUSTER * SCALE + 6, {
+      fill: "none",
+      stroke: "#7bc4d5",
+      "stroke-width": 1,
+      opacity: ".2"
+    });
     text(movingCluster, x, y - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
       class: "svg-key",
       "text-anchor": "middle"
     });
-    drawLithiumCluster(movingCluster, movingCluster, x, y);
+    drawLithiumCluster(movingCluster, movingCluster, x, y, angle, p < APPROACH_END);
   }
 
-  if (p >= APPROACH_END && p <= TRANSFER_END + 0.05) {
-    const transfer = clamp01((p - APPROACH_END) / (TRANSFER_END - APPROACH_END));
-    const pulseRadius = 12 + 54 * transfer;
-    circle(layer, frame.perihelionScreen[0], frame.perihelionScreen[1], pulseRadius, {
-      fill: "none",
-      stroke: "#dff7ff",
-      "stroke-width": 2,
-      opacity: ((1 - transfer) * 0.7).toFixed(3)
-    });
+  if (p >= APPROACH_END - 0.01) {
+    const split = smoothstep(APPROACH_END, SPLIT_END, p);
+    const [alphaStartX, alphaStartY] = frame.alphaStart;
+    const [tritonStartX, tritonStartY] = frame.tritonStart;
+    const outgoingStartX = frame.outgoingStart[0];
+    const outgoingStartY = frame.outgoingStart[1];
+    const alphaHandoff = smoothstep(APPROACH_END, SPLIT_END, p);
+    let alphaX = alphaStartX + (outgoingStartX - alphaStartX) * alphaHandoff;
+    let alphaY = alphaStartY + (outgoingStartY - alphaStartY) * alphaHandoff;
+    const outgoing = clamp01((p - OUTGOING_START) / (OUTGOING_END - OUTGOING_START));
+    const outgoingTravel = 1 - Math.pow(1 - outgoing, 1.18);
 
-    const tritonProgress = easeInOutCubic(clamp01(transfer * 1.3));
-    const tritonX = frame.tritonCenter[0] + (frame.targetSurface[0] - frame.tritonCenter[0]) * tritonProgress;
-    const tritonY = frame.tritonCenter[1] + (frame.targetSurface[1] - frame.tritonCenter[1]) * tritonProgress;
-    const tritonOpacity = 1 - clamp01((transfer - 0.72) / 0.28);
-    circle(layer, tritonX, tritonY, 6.5, {
-      fill: "#e4b66a",
-      stroke: "#f1e7d4",
-      "stroke-width": 1.5,
-      opacity: tritonOpacity.toFixed(3)
-    });
-
-    if (transfer > 0.78) {
-      const absorption = clamp01((transfer - 0.78) / 0.22);
-      circle(layer, frame.targetSurface[0], frame.targetSurface[1], 8 + 18 * absorption, {
+    if (p >= OUTGOING_START) {
+      [alphaX, alphaY] = pointAtTrack(frame.outgoingTrack, outgoingTravel);
+      append(layer, "path", {
+        d: pathAtTrack(frame.outgoingTrack, outgoingTravel),
         fill: "none",
-        stroke: "#e4b66a",
-        "stroke-width": 1.5,
-        opacity: ((1 - absorption) * 0.8).toFixed(3)
+        stroke: "#7bc4d5",
+        "stroke-width": 2.2,
+        "stroke-linecap": "round",
+        opacity: ".8"
       });
     }
+
+    const alphaOpacity = split * (1 - smoothstep(0.9, 0.97, p));
+    if (alphaOpacity > 0) drawAlphaActor(layer, alphaX, alphaY, alphaOpacity);
+
+    const tritonProgress = smoothstep(SPLIT_END, ABSORB_END, p);
+    const tritonX = tritonStartX + (frame.targetSurface[0] - tritonStartX) * tritonProgress;
+    const tritonY = tritonStartY + (frame.targetSurface[1] - tritonStartY) * tritonProgress;
+    const tritonOpacity = split * (1 - smoothstep(0.62, ABSORB_END, p));
+    const tritonScale = 1 - 0.62 * smoothstep(0.58, ABSORB_END, p);
+    if (tritonOpacity > 0) drawTritonActor(layer, tritonX, tritonY, tritonOpacity, tritonScale);
   }
 
-  if (p >= OUTGOING_START) {
-    const outgoing = clamp01((p - OUTGOING_START) / (OUTGOING_END - OUTGOING_START));
-    const travel = easeInOutCubic(outgoing);
-    const [x, y] = pointAtTrack(frame.outgoingTrack, travel);
-    const opacity = 1 - clamp01((outgoing - 0.82) / 0.18);
-    const [trailX, trailY] = pointAtTrack(frame.outgoingTrack, Math.max(0, travel - 0.04));
+  const absorbed = p >= ABSORB_END;
+  const targetLabel = absorbed ? "²¹²Po*" : "²⁰⁹Bi";
+  const targetSubLabel = absorbed ? "剩余核 · 激发" : "靶核";
+  const targetLabelAttributes = {
+    class: "svg-key",
+    "text-anchor": "middle"
+  };
+  if (absorbed) targetLabelAttributes.fill = "#e4b66a";
+  text(layer, TARGET_X, TARGET_Y - 8, targetLabel, targetLabelAttributes);
+  text(layer, TARGET_X, TARGET_Y + 23, targetSubLabel, {
+    class: "svg-small",
+    "text-anchor": "middle"
+  });
 
-    line(layer, trailX, trailY, x, y, {
-      stroke: "#7bc4d5",
-      "stroke-width": 5,
-      "stroke-linecap": "round",
-      opacity: (opacity * 0.26).toFixed(3)
-    });
-    circle(layer, x, y, 12, {
+  if (absorbed) {
+    const excitation = smoothstep(ABSORB_END, 0.78, p);
+    circle(layer, TARGET_X, TARGET_Y, TARGET_RADIUS + 6 + 22 * excitation, {
       fill: "none",
-      stroke: "#7bc4d5",
-      "stroke-width": 1.2,
-      opacity: (opacity * 0.35).toFixed(3)
+      stroke: "#e4b66a",
+      "stroke-width": 2,
+      opacity: ((1 - excitation) * 0.75).toFixed(3)
     });
-    circle(layer, x, y, 5.5, {
-      fill: "#dff7ff",
-      stroke: "#7bc4d5",
-      "stroke-width": 1.5,
-      opacity: opacity.toFixed(3)
+    text(layer, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
+      class: "svg-small",
+      "text-anchor": "middle"
     });
+
+    if (p < 0.82) {
+      const recoilOpacity = 1 - smoothstep(0.7, 0.82, p);
+      const directionX = frame.targetSurface[0] - frame.tritonStart[0];
+      const directionY = frame.targetSurface[1] - frame.tritonStart[1];
+      const length = Math.hypot(directionX, directionY) || 1;
+      const unitX = directionX / length;
+      const unitY = directionY / length;
+      const startX = TARGET_X + unitX * (TARGET_RADIUS + 8);
+      const startY = TARGET_Y + unitY * (TARGET_RADIUS + 8);
+      line(layer, startX, startY, startX + unitX * 36, startY + unitY * 36, {
+        stroke: "#e4b66a",
+        "stroke-width": 1.6,
+        "stroke-linecap": "round",
+        "marker-end": "url(#arrow-amber)",
+        opacity: recoilOpacity.toFixed(3)
+      });
+      text(layer, startX + unitX * 44, startY + unitY * 44 + 5, "反冲示意", {
+        class: "svg-small",
+        fill: "#e4b66a",
+        opacity: recoilOpacity.toFixed(3)
+      });
+    }
   }
 }
 
@@ -352,17 +509,19 @@ export function renderReactionDiagram(state) {
     d: pathFromPoints(incomingScreen),
     fill: "none",
     stroke: "#e4b66a",
-    "stroke-width": 2.2,
+    "stroke-width": 1.8,
     "stroke-linecap": "round",
-    "marker-end": "url(#arrow-amber)"
+    "marker-end": "url(#arrow-amber)",
+    opacity: ".32"
   });
   append(geometry, "path", {
     d: pathFromPoints(outgoingScreen),
     fill: "none",
     stroke: "#7bc4d5",
-    "stroke-width": 2.2,
+    "stroke-width": 1.8,
     "stroke-linecap": "round",
-    "marker-end": "url(#arrow-cyan)"
+    "marker-end": "url(#arrow-cyan)",
+    opacity: ".32"
   });
 
   circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
@@ -370,14 +529,13 @@ export function renderReactionDiagram(state) {
     stroke: "#6c8999",
     "stroke-width": 1.4
   });
-  text(labels, TARGET_X, TARGET_Y - 8, "²⁰⁹Bi", { class: "svg-key", "text-anchor": "middle" });
-  text(labels, TARGET_X, TARGET_Y + 23, "靶核", { class: "svg-small", "text-anchor": "middle" });
-  text(labels, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
-    class: "svg-small",
-    "text-anchor": "middle"
-  });
 
-  line(geometry, TARGET_X, TARGET_Y, outgoingStart[0], outgoingStart[1], {
+  const contactGeometry = append(geometry, "g", { "data-role": "contact" });
+  const contactLabels = append(labels, "g", { "data-role": "contact" });
+  const transferGeometry = append(geometry, "g", { "data-role": "transfer" });
+  const transferLabels = append(labels, "g", { "data-role": "transfer" });
+
+  line(contactGeometry, TARGET_X, TARGET_Y, outgoingStart[0], outgoingStart[1], {
     stroke: "#7bc4d5",
     "stroke-width": 1,
     "stroke-dasharray": "3 5"
@@ -402,65 +560,52 @@ export function renderReactionDiagram(state) {
     alphaDistanceFromLi + R_ALPHA * SCALE,
     tritonDistanceFromLi + R_TRITON * SCALE
   );
+  const splitAngle = Math.atan2(TARGET_Y - clusterCenterY, TARGET_X - clusterCenterX);
+  const splitCenters = lithiumClusterCenters(clusterCenterX, clusterCenterY, splitAngle);
 
-  circle(geometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
+  circle(transferGeometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
     fill: "none",
     stroke: "#7f96a4",
     "stroke-width": 1,
     "stroke-dasharray": "3 4"
   });
-  circle(geometry, tritonCenterX, tritonCenterY, R_TRITON * SCALE, {
-    fill: "#504330",
-    "fill-opacity": ".55",
-    stroke: "#e4b66a",
-    "stroke-width": 1.2,
-    "stroke-dasharray": "3 3"
-  });
-  text(labels, tritonCenterX + 9, tritonCenterY + 6, "t", { class: "svg-nucleus", "text-anchor": "middle" });
-  circle(geometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
-  circle(geometry, tritonCenterX, tritonCenterY, 2.5, { fill: "#e4b66a" });
-  line(geometry, tritonCenterX, tritonCenterY, targetSurfaceX, targetSurfaceY, {
+  circle(contactGeometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
+  circle(transferGeometry, splitCenters.triton[0], splitCenters.triton[1], 2.5, { fill: "#e4b66a" });
+  line(transferGeometry, splitCenters.triton[0], splitCenters.triton[1], targetSurfaceX, targetSurfaceY, {
     stroke: "#e4b66a",
     "stroke-width": 1.2,
     "stroke-dasharray": "3 5",
     "marker-end": "url(#arrow-amber)"
   });
-  text(labels, (perihelionScreen[0] + TARGET_X) / 2 - 22, (perihelionScreen[1] + TARGET_Y) / 2 - 8, "t 转移", {
+  text(transferLabels, (perihelionScreen[0] + TARGET_X) / 2 - 22, (perihelionScreen[1] + TARGET_Y) / 2 - 8, "t 转移", {
     class: "svg-small",
     "text-anchor": "middle"
   });
-  circle(geometry, outgoingStart[0], outgoingStart[1], R_ALPHA * SCALE, {
-    fill: "#244451",
-    "fill-opacity": ".55",
-    stroke: "#7bc4d5",
-    "stroke-width": 1.5
-  });
-  text(labels, outgoingStart[0] - 13, outgoingStart[1] - 10, "α", { class: "svg-nucleus", "text-anchor": "middle" });
-  circle(geometry, outgoingStart[0], outgoingStart[1], 4, { fill: "#dff7ff", stroke: "#7bc4d5", "stroke-width": 1.5 });
+  circle(contactGeometry, outgoingStart[0], outgoingStart[1], 4, { fill: "#dff7ff", stroke: "#7bc4d5", "stroke-width": 1.5 });
   const cAlphaLabelX = outgoingStart[0] + 46;
   const cAlphaLabelY = outgoingStart[1] - 2;
-  line(geometry, outgoingStart[0] + 5, outgoingStart[1], cAlphaLabelX - 6, outgoingStart[1], {
+  line(contactGeometry, outgoingStart[0] + 5, outgoingStart[1], cAlphaLabelX - 6, outgoingStart[1], {
     stroke: "#7bc4d5",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-callout", fill: "#7bc4d5" });
+  text(contactLabels, cAlphaLabelX, cAlphaLabelY, "C(α)", { class: "svg-callout", fill: "#7bc4d5" });
   const cLiLabelX = clusterCenterX - 92;
   const cLiLabelY = clusterCenterY - 44;
-  line(geometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 6, cLiLabelY + 5, {
+  line(contactGeometry, clusterCenterX - 3, clusterCenterY - 3, cLiLabelX + 6, cLiLabelY + 5, {
     stroke: "#7f96a4",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-callout", "text-anchor": "end" });
-  const cTritonLabelX = tritonCenterX - 103;
-  const cTritonLabelY = tritonCenterY + 58;
-  line(geometry, tritonCenterX - 3, tritonCenterY + 3, cTritonLabelX + 6, cTritonLabelY - 4, {
+  text(contactLabels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-callout", "text-anchor": "end" });
+  const cTritonLabelX = splitCenters.triton[0] - 103;
+  const cTritonLabelY = splitCenters.triton[1] + 58;
+  line(transferGeometry, splitCenters.triton[0] - 3, splitCenters.triton[1] + 3, cTritonLabelX + 6, cTritonLabelY - 4, {
     stroke: "#e4b66a",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
   });
-  text(labels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-callout", fill: "#e4b66a", "text-anchor": "end" });
+  text(transferLabels, cTritonLabelX, cTritonLabelY, "C(t)", { class: "svg-callout", fill: "#e4b66a", "text-anchor": "end" });
 
   append(geometry, "rect", {
     x: 42,
@@ -533,8 +678,13 @@ export function renderReactionDiagram(state) {
     incomingTrack: makeTrack(incomingScreen),
     outgoingTrack: makeTrack(trimVisibleTrack(outgoingScreen)),
     perihelionScreen,
-    tritonCenter: [tritonCenterX, tritonCenterY],
-    targetSurface: [targetSurfaceX, targetSurfaceY]
+    outgoingStart,
+    alphaStart: splitCenters.alpha,
+    tritonStart: splitCenters.triton,
+    targetSurface: [targetSurfaceX, targetSurfaceY],
+    insetBand: { startX: insetDiX, endX: insetDfX, y: insetY + 57 },
+    contactLayers: [contactGeometry, contactLabels],
+    transferLayers: [transferGeometry, transferLabels]
   };
 }
 
