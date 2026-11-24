@@ -1,14 +1,63 @@
-import { deriveGeometry } from "./physics.js?v=20261123i";
-import { renderImpactCurve, renderReactionDiagram } from "./diagram.js?v=20261123i";
+import { deriveGeometry } from "./physics.js?v=20261124j";
+import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124j";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");
 const resetButton = document.querySelector("#reset-parameters");
+const animationToggle = document.querySelector("#animation-toggle");
+const animationIcon = animationToggle.querySelector(".animation-toggle-icon");
+const animationLabel = animationToggle.querySelector(".animation-toggle-label");
 const impactCards = document.querySelectorAll("[data-impact]");
 const DEFAULT_B = "8";
 const DEFAULT_D = "1.2";
+const CYCLE_MS = 9000;
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const format = (value, digits = 2) => Number(value).toFixed(digits);
+let currentDiagramFrame = null;
+let animationProgress = reduceMotion.matches ? 0.32 : 0.04;
+let animationPlaying = !reduceMotion.matches;
+let animationRequest = 0;
+let lastAnimationTime = 0;
+
+function updateAnimationControl() {
+  animationToggle.classList.toggle("is-paused", !animationPlaying);
+  animationToggle.setAttribute("aria-label", animationPlaying ? "暂停动画" : "播放动画");
+  animationIcon.textContent = animationPlaying ? "❚❚" : "▶";
+  animationLabel.textContent = animationPlaying ? "暂停" : "播放";
+}
+
+function renderCurrentAnimation() {
+  if (currentDiagramFrame) renderReactionAnimation(currentDiagramFrame, animationProgress);
+}
+
+function animationTick(timestamp) {
+  if (!animationPlaying) return;
+  if (!lastAnimationTime) lastAnimationTime = timestamp;
+  const elapsed = Math.min(timestamp - lastAnimationTime, 64);
+  lastAnimationTime = timestamp;
+  animationProgress = (animationProgress + elapsed / CYCLE_MS) % 1;
+  renderCurrentAnimation();
+  animationRequest = requestAnimationFrame(animationTick);
+}
+
+function playAnimation() {
+  if (animationPlaying) return;
+  animationPlaying = true;
+  lastAnimationTime = 0;
+  updateAnimationControl();
+  cancelAnimationFrame(animationRequest);
+  animationRequest = requestAnimationFrame(animationTick);
+}
+
+function pauseAnimation() {
+  if (!animationPlaying) return;
+  animationPlaying = false;
+  lastAnimationTime = 0;
+  cancelAnimationFrame(animationRequest);
+  renderCurrentAnimation();
+  updateAnimationControl();
+}
 
 function update() {
   const state = deriveGeometry(Number(bInput.value), Number(dInput.value));
@@ -30,7 +79,8 @@ function update() {
     card.setAttribute("aria-pressed", String(selected));
   });
 
-  renderReactionDiagram(state);
+  currentDiagramFrame = renderReactionDiagram(state);
+  renderCurrentAnimation();
 }
 
 bInput.addEventListener("input", update);
@@ -39,6 +89,25 @@ resetButton.addEventListener("click", () => {
   bInput.value = DEFAULT_B;
   dInput.value = DEFAULT_D;
   update();
+});
+animationToggle.addEventListener("click", () => {
+  if (animationPlaying) {
+    pauseAnimation();
+  } else {
+    playAnimation();
+  }
+});
+
+reduceMotion.addEventListener("change", (event) => {
+  if (event.matches) {
+    animationProgress = 0.32;
+    pauseAnimation();
+    renderCurrentAnimation();
+  }
+});
+
+document.addEventListener("visibilitychange", () => {
+  lastAnimationTime = 0;
 });
 
 impactCards.forEach((card) => {
@@ -56,5 +125,7 @@ function resetDefaults() {
 
 renderImpactCurve(document.querySelector("#impact-curve"));
 resetDefaults();
+updateAnimationControl();
+if (animationPlaying) animationRequest = requestAnimationFrame(animationTick);
 window.addEventListener("pageshow", resetDefaults);
 

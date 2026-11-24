@@ -107,8 +107,66 @@ function mapPoints(points, targetX, targetY, scale) {
   return points.map(([x, y]) => [targetX + x * scale, targetY + y * scale]);
 }
 
-function findClusterPoint(points) {
-  return points.find(([x]) => x > 220) ?? points[Math.floor(points.length * 0.5)];
+function clamp01(value) {
+  return Math.min(1, Math.max(0, value));
+}
+
+function easeInOutCubic(value) {
+  const t = clamp01(value);
+  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+function makeTrack(points) {
+  const distances = [0];
+  let total = 0;
+
+  for (let index = 1; index < points.length; index += 1) {
+    total += Math.hypot(points[index][0] - points[index - 1][0], points[index][1] - points[index - 1][1]);
+    distances.push(total);
+  }
+
+  return { points, distances, total };
+}
+
+function pointAtTrack(track, progress) {
+  if (!track || track.points.length === 0) return [0, 0];
+  if (track.points.length === 1 || track.total === 0) return track.points[0];
+
+  const targetDistance = clamp01(progress) * track.total;
+  let low = 0;
+  let high = track.distances.length - 1;
+
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (track.distances[middle] < targetDistance) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+
+  const index = Math.max(1, low);
+  const startDistance = track.distances[index - 1];
+  const segmentDistance = track.distances[index] - startDistance || 1;
+  const segmentProgress = (targetDistance - startDistance) / segmentDistance;
+  const start = track.points[index - 1];
+  const end = track.points[index];
+
+  return [
+    start[0] + (end[0] - start[0]) * segmentProgress,
+    start[1] + (end[1] - start[1]) * segmentProgress
+  ];
+}
+
+function trimVisibleTrack(points) {
+  const visible = [];
+
+  for (const point of points) {
+    if (point[0] < -30 || point[0] > 1130 || point[1] < -30 || point[1] > 790) break;
+    visible.push(point);
+  }
+
+  return visible.length >= 2 ? visible : points.slice(0, Math.min(2, points.length));
 }
 
 function drawLithiumCluster(geometry, labels, centerX, centerY) {
@@ -137,6 +195,95 @@ function drawLithiumCluster(geometry, labels, centerX, centerY) {
   });
   text(labels, alphaX, centerY + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
   text(labels, tritonX, centerY + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
+}
+
+const APPROACH_END = 0.56;
+const TRANSFER_END = 0.68;
+const OUTGOING_START = 0.57;
+const OUTGOING_END = 0.92;
+
+export function renderReactionAnimation(frame, progress) {
+  const layer = document.querySelector("#diagram-animation");
+  if (!layer) return;
+
+  const p = clamp01(progress);
+  layer.replaceChildren();
+  layer.dataset.progress = p.toFixed(3);
+  if (!frame) return;
+
+  if (p < APPROACH_END + 0.025) {
+    const approach = easeInOutCubic(Math.min(1, p / APPROACH_END));
+    const [x, y] = pointAtTrack(frame.incomingTrack, approach);
+    const fadeIn = clamp01(p / 0.035);
+    const fadeOut = p > APPROACH_END ? 1 - (p - APPROACH_END) / 0.025 : 1;
+    const opacity = Math.max(0, Math.min(fadeIn, fadeOut));
+    const movingCluster = append(layer, "g", { opacity: opacity.toFixed(3) });
+
+    text(movingCluster, x, y - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
+      class: "svg-key",
+      "text-anchor": "middle"
+    });
+    drawLithiumCluster(movingCluster, movingCluster, x, y);
+  }
+
+  if (p >= APPROACH_END && p <= TRANSFER_END + 0.05) {
+    const transfer = clamp01((p - APPROACH_END) / (TRANSFER_END - APPROACH_END));
+    const pulseRadius = 12 + 54 * transfer;
+    circle(layer, frame.perihelionScreen[0], frame.perihelionScreen[1], pulseRadius, {
+      fill: "none",
+      stroke: "#dff7ff",
+      "stroke-width": 2,
+      opacity: ((1 - transfer) * 0.7).toFixed(3)
+    });
+
+    const tritonProgress = easeInOutCubic(clamp01(transfer * 1.3));
+    const tritonX = frame.tritonCenter[0] + (frame.targetSurface[0] - frame.tritonCenter[0]) * tritonProgress;
+    const tritonY = frame.tritonCenter[1] + (frame.targetSurface[1] - frame.tritonCenter[1]) * tritonProgress;
+    const tritonOpacity = 1 - clamp01((transfer - 0.72) / 0.28);
+    circle(layer, tritonX, tritonY, 6.5, {
+      fill: "#e4b66a",
+      stroke: "#f1e7d4",
+      "stroke-width": 1.5,
+      opacity: tritonOpacity.toFixed(3)
+    });
+
+    if (transfer > 0.78) {
+      const absorption = clamp01((transfer - 0.78) / 0.22);
+      circle(layer, frame.targetSurface[0], frame.targetSurface[1], 8 + 18 * absorption, {
+        fill: "none",
+        stroke: "#e4b66a",
+        "stroke-width": 1.5,
+        opacity: ((1 - absorption) * 0.8).toFixed(3)
+      });
+    }
+  }
+
+  if (p >= OUTGOING_START) {
+    const outgoing = clamp01((p - OUTGOING_START) / (OUTGOING_END - OUTGOING_START));
+    const travel = easeInOutCubic(outgoing);
+    const [x, y] = pointAtTrack(frame.outgoingTrack, travel);
+    const opacity = 1 - clamp01((outgoing - 0.82) / 0.18);
+    const [trailX, trailY] = pointAtTrack(frame.outgoingTrack, Math.max(0, travel - 0.04));
+
+    line(layer, trailX, trailY, x, y, {
+      stroke: "#7bc4d5",
+      "stroke-width": 5,
+      "stroke-linecap": "round",
+      opacity: (opacity * 0.26).toFixed(3)
+    });
+    circle(layer, x, y, 12, {
+      fill: "none",
+      stroke: "#7bc4d5",
+      "stroke-width": 1.2,
+      opacity: (opacity * 0.35).toFixed(3)
+    });
+    circle(layer, x, y, 5.5, {
+      fill: "#dff7ff",
+      stroke: "#7bc4d5",
+      "stroke-width": 1.5,
+      opacity: opacity.toFixed(3)
+    });
+  }
 }
 
 export function renderReactionDiagram(state) {
@@ -217,13 +364,6 @@ export function renderReactionDiagram(state) {
     "stroke-linecap": "round",
     "marker-end": "url(#arrow-cyan)"
   });
-
-  const clusterPoint = findClusterPoint(incomingScreen);
-  text(labels, clusterPoint[0], clusterPoint[1] - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
-    class: "svg-key",
-    "text-anchor": "middle"
-  });
-  drawLithiumCluster(geometry, labels, clusterPoint[0], clusterPoint[1]);
 
   circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
     fill: "#203745",
@@ -388,6 +528,14 @@ export function renderReactionDiagram(state) {
   const dLabel = `d = ${state.d.toFixed(2)} fm`;
   text(labels, 720, 535, `Dᵢ = ${state.di.toFixed(2)} fm · D_f = ${state.df.toFixed(2)} fm`, { class: "svg-small" });
   text(labels, 720, 656, dLabel, { class: "svg-small", fill: "#e4b66a" });
+
+  return {
+    incomingTrack: makeTrack(incomingScreen),
+    outgoingTrack: makeTrack(trimVisibleTrack(outgoingScreen)),
+    perihelionScreen,
+    tritonCenter: [tritonCenterX, tritonCenterY],
+    targetSurface: [targetSurfaceX, targetSurfaceY]
+  };
 }
 
 export function renderImpactCurve(svg) {

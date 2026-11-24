@@ -8,8 +8,8 @@
   <title>反冲距离 · Qopt Model</title>
   <meta name="description" content="用可交互的库仑轨道图理解重离子转移反应中的碰撞参数 b 与反冲距离 d。">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles/main.css?v=20261123i">
-  <script type="module" src="/scripts/app.js?v=20261123i"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=20261124j">
+  <script type="module" src="/scripts/app.js?v=20261124j"></script>
 </head>
 <body>
   <header class="site-header">
@@ -33,7 +33,13 @@
           <p class="figure-index">图 01 / 转移几何</p>
           <h2 id="figure-title">转移前后，最近点怎么变</h2>
         </div>
-        <span class="model-badge">库仑轨道 · 示意模型</span>
+        <div class="figure-actions">
+          <span class="model-badge">库仑轨道 · 示意模型</span>
+          <button class="animation-toggle" id="animation-toggle" type="button" aria-label="暂停动画">
+            <span class="animation-toggle-icon" aria-hidden="true">❚❚</span>
+            <span class="animation-toggle-label">暂停</span>
+          </button>
+        </div>
       </div>
 
       <div class="figure-layout">
@@ -57,6 +63,7 @@
                 </pattern>
               </defs>
               <g id="diagram-geometry"></g>
+              <g id="diagram-animation" aria-hidden="true"></g>
               <g id="diagram-labels"></g>
             </svg>
           </div>
