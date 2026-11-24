@@ -72,8 +72,14 @@ h1 { margin-bottom: 20px; font-size: calc(clamp(40px, 4.8vw, 68px) + var(--font-
 .figure-index { margin: 0 0 4px; }
 .figure-heading h2 { margin: 0; font-size: calc(20px + var(--font-boost)); font-weight: 500; letter-spacing: -.015em; }
 .figure-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.diagram-mode-switch { display: inline-flex; overflow: hidden; border: 1px solid var(--line); border-radius: 3px; }
+.diagram-mode { padding: 5px 9px; background: transparent; border: 0; color: var(--muted); font-size: calc(10px + var(--font-boost)); cursor: pointer; transition: background-color .2s, color .2s; }
+.diagram-mode + .diagram-mode { border-left: 1px solid var(--line); }
+.diagram-mode:hover { color: var(--accent); }
+.diagram-mode.is-selected { background: rgba(228, 182, 106, .1); color: var(--accent); }
 .model-badge { flex: 0 0 auto; padding: 5px 10px; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: calc(10px + var(--font-boost)); }
 .animation-toggle { display: inline-flex; align-items: center; gap: 8px; flex: 0 0 auto; padding: 5px 10px; background: transparent; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); font-size: calc(10px + var(--font-boost)); cursor: pointer; transition: border-color .2s, color .2s, background-color .2s; }
+.animation-toggle[hidden] { display: none; }
 .animation-toggle:hover { border-color: var(--accent-dim); color: var(--accent); }
 .animation-toggle.is-paused { color: var(--accent); background: rgba(228, 182, 106, .06); }
 .animation-toggle-icon { min-width: 1.2em; color: var(--accent); font-family: var(--mono); line-height: 1; text-align: center; }

@@ -8,8 +8,8 @@
   <title>反冲距离 · Qopt Model</title>
   <meta name="description" content="用可交互的库仑轨道图理解重离子转移反应中的碰撞参数 b 与反冲距离 d。">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles/main.css?v=20261124l">
-  <script type="module" src="/scripts/app.js?v=20261124l"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=20261124m">
+  <script type="module" src="/scripts/app.js?v=20261124m"></script>
 </head>
 <body>
   <header class="site-header">
@@ -34,6 +34,10 @@
           <h2 id="figure-title">转移前后，最近点怎么变</h2>
         </div>
         <div class="figure-actions">
+          <div class="diagram-mode-switch" role="group" aria-label="图示模式">
+            <button class="diagram-mode" type="button" data-diagram-mode="static" aria-pressed="false">静态</button>
+            <button class="diagram-mode is-selected" type="button" data-diagram-mode="animation" aria-pressed="true">动画</button>
+          </div>
           <span class="model-badge">库仑轨道 · 示意模型</span>
           <button class="animation-toggle" id="animation-toggle" type="button" aria-label="暂停动画">
             <span class="animation-toggle-icon" aria-hidden="true">❚❚</span>
@@ -47,7 +51,7 @@
           <div class="diagram-frame">
             <svg id="reaction-diagram" class="reaction-diagram" viewBox="0 0 1100 760" role="img" aria-labelledby="diagram-title diagram-description">
               <title id="diagram-title">7Li 与 209Bi 的库仑轨道和反冲距离</title>
-              <desc id="diagram-description">左侧的 7Li 弹核初始显示为一个核，沿双曲线接近右侧的 209Bi；在最近点附近分裂为相切的 alpha 与 t，外包络圈表示它们来自同一个核。碰撞参数 b 标在左上方，入射最近距离 Di 与出射最近距离 Df 标在中心连线上，二者之差为 d。转移后 alpha 沿另一轨道离开，t 被靶核俘获。</desc>
+              <desc id="diagram-description">动画模式中，左侧的 7Li 弹核初始显示为一个核，沿双曲线接近右侧的 209Bi；在最近点附近分裂为相切的 alpha 与 t，外包络圈表示它们来自同一个核。静态模式保留完整的 alpha+t 团簇与转移几何总览。碰撞参数 b 标在左上方，入射最近距离 Di 与出射最近距离 Df 标在中心连线上，二者之差为 d。</desc>
               <defs>
                 <marker id="arrow-amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
                   <path d="M 0 0 L 8 4 L 0 8 Z" fill="#e4b66a"/>
@@ -68,7 +72,7 @@
             </svg>
           </div>
           <p class="diagram-scroll-hint">左右滑动查看完整轨道与接触区放大图</p>
-          <p class="figure-caption"><span class="caption-dot" aria-hidden="true"></span>在最近点附近，t 被 <span class="isotope-inline">²⁰⁹Bi</span> 俘获，α 继续前进。蓝色点是 C(α)；<strong>d</strong> 是 C(⁷Li) 与 C(α) 的径向距离。动画时间非真实比例，转移为固定示意，不表示当前 <i>b</i> 下的转移概率。</p>
+          <p class="figure-caption"><span class="caption-dot" aria-hidden="true"></span>在最近点附近，t 被 <span class="isotope-inline">²⁰⁹Bi</span> 俘获，α 继续前进。蓝色点是 C(α)；<strong>d</strong> 是 C(⁷Li) 与 C(α) 的径向距离。动画模式下时间非真实比例；静态图保留完整转移几何。转移均为固定示意，不表示当前 <i>b</i> 下的转移概率。</p>
         </div>
 
         <aside class="control-panel" aria-label="轨道参数控制与实时读数">
@@ -230,7 +234,7 @@
         <h2 id="scope-title">适用范围</h2>
       </div>
       <div class="scope-content">
-        <p>本页用<strong>纯库仑半经典模型</strong>。核半径采用电荷半径参考值：⁷Li 2.39 fm、α 1.6785 fm、t 1.7591 fm、²⁰⁹Bi 5.51 fm。图中 ⁷Li 初始为单核，到转移点分裂为相切的 α+t 团簇，外圈表示它们来自同一个核，主图使用同一 px/fm 比例。</p>
+        <p>本页用<strong>纯库仑半经典模型</strong>。核半径采用电荷半径参考值：⁷Li 2.39 fm、α 1.6785 fm、t 1.7591 fm、²⁰⁹Bi 5.51 fm。动画模式中 ⁷Li 初始为单核，到转移点分裂为相切的 α+t 团簇；静态图保留完整团簇与转移几何总览。</p>
         <p>d 与 Q<sub>opt</sub> 是模型量；图中 d=1.2 fm 为演示值。</p>
       </div>
     </section>

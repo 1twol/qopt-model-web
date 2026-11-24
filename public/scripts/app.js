@@ -1,5 +1,5 @@
-import { deriveGeometry } from "./physics.js?v=20261124l";
-import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124l";
+import { deriveGeometry } from "./physics.js?v=20261124m";
+import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261124m";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");
@@ -7,6 +7,8 @@ const resetButton = document.querySelector("#reset-parameters");
 const animationToggle = document.querySelector("#animation-toggle");
 const animationIcon = animationToggle.querySelector(".animation-toggle-icon");
 const animationLabel = animationToggle.querySelector(".animation-toggle-label");
+const animationLayer = document.querySelector("#diagram-animation");
+const modeButtons = document.querySelectorAll("[data-diagram-mode]");
 const diagramViewport = document.querySelector(".diagram-frame");
 const impactCards = document.querySelectorAll("[data-impact]");
 const DEFAULT_B = "8";
@@ -16,6 +18,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 const format = (value, digits = 2) => Number(value).toFixed(digits);
 let currentDiagramFrame = null;
+let currentMode = "animation";
 let animationProgress = reduceMotion.matches ? 0.76 : 0.04;
 let animationPlaying = !reduceMotion.matches;
 let animationVisible = false;
@@ -30,7 +33,9 @@ function updateAnimationControl() {
 }
 
 function renderCurrentAnimation() {
-  if (currentDiagramFrame) renderReactionAnimation(currentDiagramFrame, animationProgress);
+  if (currentMode === "animation" && currentDiagramFrame) {
+    renderReactionAnimation(currentDiagramFrame, animationProgress);
+  }
 }
 
 function animationTick(timestamp) {
@@ -46,13 +51,13 @@ function animationTick(timestamp) {
 function scheduleAnimation() {
   cancelAnimationFrame(animationRequest);
   lastAnimationTime = 0;
-  if (animationPlaying && animationVisible) {
+  if (currentMode === "animation" && animationPlaying && animationVisible) {
     animationRequest = requestAnimationFrame(animationTick);
   }
 }
 
 function playAnimation() {
-  if (animationPlaying) return;
+  if (currentMode !== "animation" || animationPlaying) return;
   animationPlaying = true;
   updateAnimationControl();
   scheduleAnimation();
@@ -87,8 +92,12 @@ function update() {
     card.setAttribute("aria-pressed", String(selected));
   });
 
-  currentDiagramFrame = renderReactionDiagram(state);
-  renderCurrentAnimation();
+  currentDiagramFrame = renderReactionDiagram(state, currentMode);
+  if (currentMode === "animation") {
+    renderCurrentAnimation();
+  } else {
+    animationLayer.replaceChildren();
+  }
 }
 
 bInput.addEventListener("input", update);
@@ -105,9 +114,37 @@ animationToggle.addEventListener("click", () => {
     playAnimation();
   }
 });
+modeButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    const nextMode = button.dataset.diagramMode;
+    if (nextMode === currentMode) return;
+    currentMode = nextMode;
+    modeButtons.forEach((item) => {
+      const selected = item.dataset.diagramMode === currentMode;
+      item.classList.toggle("is-selected", selected);
+      item.setAttribute("aria-pressed", String(selected));
+    });
+
+    if (currentMode === "static") {
+      animationPlaying = false;
+      cancelAnimationFrame(animationRequest);
+      lastAnimationTime = 0;
+      animationToggle.hidden = true;
+      updateAnimationControl();
+    } else {
+      animationToggle.hidden = false;
+      animationProgress = reduceMotion.matches ? 0.76 : 0.04;
+      animationPlaying = !reduceMotion.matches;
+      updateAnimationControl();
+    }
+
+    update();
+    if (currentMode === "animation") scheduleAnimation();
+  });
+});
 
 reduceMotion.addEventListener("change", (event) => {
-  if (event.matches) {
+  if (event.matches && currentMode === "animation") {
     animationProgress = 0.76;
     pauseAnimation();
     renderCurrentAnimation();

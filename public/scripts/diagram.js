@@ -192,6 +192,10 @@ function trimIncomingTrack(points) {
   return startIndex >= 0 ? points.slice(startIndex) : points;
 }
 
+function findClusterPoint(points) {
+  return points.find(([x]) => x > 220) ?? points[Math.floor(points.length * 0.5)];
+}
+
 function lithiumClusterCenters(centerX, centerY, angle) {
   const alphaRadius = R_ALPHA * SCALE;
   const tritonRadius = R_TRITON * SCALE;
@@ -211,6 +215,31 @@ function lithiumClusterCenters(centerX, centerY, angle) {
     envelope: [(alphaX + tritonX) / 2, (alphaY + tritonY) / 2],
     separation
   };
+}
+
+function drawStaticLithiumCluster(geometry, labels, centerX, centerY) {
+  const alphaRadius = R_ALPHA * SCALE;
+  const tritonRadius = R_TRITON * SCALE;
+  const centers = lithiumClusterCenters(centerX, centerY, 0);
+
+  circle(geometry, centers.envelope[0], centers.envelope[1], centers.separation, {
+    fill: "#17323f",
+    "fill-opacity": ".92",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.4
+  });
+  circle(geometry, centers.alpha[0], centers.alpha[1], alphaRadius, {
+    fill: "#244451",
+    stroke: "#7bc4d5",
+    "stroke-width": 1.2
+  });
+  circle(geometry, centers.triton[0], centers.triton[1], tritonRadius, {
+    fill: "#504330",
+    stroke: "#e4b66a",
+    "stroke-width": 1.2
+  });
+  text(labels, centers.alpha[0], centers.alpha[1] + 5, "α", { class: "svg-nucleus", "text-anchor": "middle" });
+  text(labels, centers.triton[0], centers.triton[1] + 5, "t", { class: "svg-nucleus", "text-anchor": "middle" });
 }
 
 function drawBoundLithium(parent, centerX, centerY, opacity, showLabel = true) {
@@ -477,9 +506,10 @@ export function renderReactionAnimation(frame, progress) {
   }
 }
 
-export function renderReactionDiagram(state) {
+export function renderReactionDiagram(state, mode = "animation") {
   const geometry = document.querySelector("#diagram-geometry");
   const labels = document.querySelector("#diagram-labels");
+  const isStatic = mode === "static";
   geometry.replaceChildren();
   labels.replaceChildren();
 
@@ -543,31 +573,53 @@ export function renderReactionDiagram(state) {
     d: pathFromPoints(incomingScreen),
     fill: "none",
     stroke: "#e4b66a",
-    "stroke-width": 1.8,
+    "stroke-width": isStatic ? 2.2 : 1.8,
     "stroke-linecap": "round",
     "marker-end": "url(#arrow-amber)",
-    opacity: ".32"
+    opacity: isStatic ? "1" : ".32"
   });
   append(geometry, "path", {
     d: pathFromPoints(outgoingScreen),
     fill: "none",
     stroke: "#7bc4d5",
-    "stroke-width": 1.8,
+    "stroke-width": isStatic ? 2.2 : 1.8,
     "stroke-linecap": "round",
     "marker-end": "url(#arrow-cyan)",
-    opacity: ".32"
+    opacity: isStatic ? "1" : ".32"
   });
+
+  if (isStatic) {
+    const clusterPoint = findClusterPoint(incomingScreen);
+    text(labels, clusterPoint[0], clusterPoint[1] - R_LI_CLUSTER * SCALE - 18, "入射 ⁷Li", {
+      class: "svg-key",
+      "text-anchor": "middle"
+    });
+    drawStaticLithiumCluster(geometry, labels, clusterPoint[0], clusterPoint[1]);
+  }
 
   circle(geometry, TARGET_X, TARGET_Y, TARGET_RADIUS, {
     fill: "#203745",
     stroke: "#6c8999",
     "stroke-width": 1.4
   });
+  if (isStatic) {
+    text(labels, TARGET_X, TARGET_Y - 8, "²⁰⁹Bi", { class: "svg-key", "text-anchor": "middle" });
+    text(labels, TARGET_X, TARGET_Y + 23, "靶核", { class: "svg-small", "text-anchor": "middle" });
+    text(labels, TARGET_X, TARGET_Y + TARGET_RADIUS + 29, "俘获 t → ²¹²Po*", {
+      class: "svg-small",
+      "text-anchor": "middle"
+    });
+  }
 
   const contactGeometry = append(geometry, "g", { "data-role": "contact" });
   const contactLabels = append(labels, "g", { "data-role": "contact" });
   const transferGeometry = append(geometry, "g", { "data-role": "transfer" });
   const transferLabels = append(labels, "g", { "data-role": "transfer" });
+  if (isStatic) {
+    for (const layer of [contactGeometry, contactLabels, transferGeometry, transferLabels]) {
+      layer.setAttribute("opacity", "1");
+    }
+  }
 
   line(contactGeometry, TARGET_X, TARGET_Y, outgoingStart[0], outgoingStart[1], {
     stroke: "#7bc4d5",
@@ -596,6 +648,7 @@ export function renderReactionDiagram(state) {
   );
   const splitAngle = Math.atan2(TARGET_Y - clusterCenterY, TARGET_X - clusterCenterX);
   const splitCenters = lithiumClusterCenters(clusterCenterX, clusterCenterY, splitAngle);
+  const tritonMarker = isStatic ? [tritonCenterX, tritonCenterY] : splitCenters.triton;
 
   circle(transferGeometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
     fill: "none",
@@ -604,8 +657,8 @@ export function renderReactionDiagram(state) {
     "stroke-dasharray": "3 4"
   });
   circle(contactGeometry, clusterCenterX, clusterCenterY, 3, { fill: "#f1e7d4" });
-  circle(transferGeometry, splitCenters.triton[0], splitCenters.triton[1], 2.5, { fill: "#e4b66a" });
-  line(transferGeometry, splitCenters.triton[0], splitCenters.triton[1], targetSurfaceX, targetSurfaceY, {
+  circle(transferGeometry, tritonMarker[0], tritonMarker[1], 2.5, { fill: "#e4b66a" });
+  line(transferGeometry, tritonMarker[0], tritonMarker[1], targetSurfaceX, targetSurfaceY, {
     stroke: "#e4b66a",
     "stroke-width": 1.2,
     "stroke-dasharray": "3 5",
@@ -615,6 +668,29 @@ export function renderReactionDiagram(state) {
     class: "svg-small",
     "text-anchor": "middle"
   });
+  if (isStatic) {
+    circle(contactGeometry, tritonMarker[0], tritonMarker[1], R_TRITON * SCALE, {
+      fill: "#504330",
+      "fill-opacity": ".55",
+      stroke: "#e4b66a",
+      "stroke-width": 1.2,
+      "stroke-dasharray": "3 3"
+    });
+    text(contactLabels, tritonMarker[0] + 9, tritonMarker[1] + 6, "t", {
+      class: "svg-nucleus",
+      "text-anchor": "middle"
+    });
+    circle(contactGeometry, outgoingStart[0], outgoingStart[1], R_ALPHA * SCALE, {
+      fill: "#244451",
+      "fill-opacity": ".55",
+      stroke: "#7bc4d5",
+      "stroke-width": 1.5
+    });
+    text(contactLabels, outgoingStart[0] - 13, outgoingStart[1] - 10, "α", {
+      class: "svg-nucleus",
+      "text-anchor": "middle"
+    });
+  }
   circle(contactGeometry, outgoingStart[0], outgoingStart[1], 4, { fill: "#dff7ff", stroke: "#7bc4d5", "stroke-width": 1.5 });
   const cAlphaLabelX = outgoingStart[0] + 46;
   const cAlphaLabelY = outgoingStart[1] - 2;
@@ -632,9 +708,9 @@ export function renderReactionDiagram(state) {
     "stroke-dasharray": "2 3"
   });
   text(contactLabels, cLiLabelX, cLiLabelY, "C(⁷Li)", { class: "svg-callout", "text-anchor": "end" });
-  const cTritonLabelX = splitCenters.triton[0] - 103;
-  const cTritonLabelY = splitCenters.triton[1] + 58;
-  line(transferGeometry, splitCenters.triton[0] - 3, splitCenters.triton[1] + 3, cTritonLabelX + 6, cTritonLabelY - 4, {
+  const cTritonLabelX = tritonMarker[0] - 103;
+  const cTritonLabelY = tritonMarker[1] + 58;
+  line(transferGeometry, tritonMarker[0] - 3, tritonMarker[1] + 3, cTritonLabelX + 6, cTritonLabelY - 4, {
     stroke: "#e4b66a",
     "stroke-width": 1,
     "stroke-dasharray": "2 3"
@@ -688,7 +764,7 @@ export function renderReactionDiagram(state) {
     stroke: "#e4b66a",
     "stroke-width": 2.4,
     "marker-end": "url(#arrow-amber)",
-    opacity: ".35"
+    opacity: isStatic ? "1" : ".35"
   });
   line(geometry, insetDiX, insetY + 51, insetDiX, insetY + 63, { stroke: "#e4b66a" });
   text(labels, (insetDiX + insetDfX) / 2, insetY + 73, `d = ${state.d.toFixed(2)} fm`, {
