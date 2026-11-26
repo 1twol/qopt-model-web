@@ -48,8 +48,12 @@ const REQUIRED_FILES = [
   "public/_headers",
   "public/favicon.svg",
   "public/index.html",
+  "public/mc/index.html",
   "public/scripts/app.js",
   "public/scripts/diagram.js",
+  "public/scripts/mc-app.js",
+  "public/scripts/mc-charts.js",
+  "public/scripts/mc-engine.js",
   "public/scripts/physics.js",
   "public/styles/main.css",
   "scripts/check.mjs",
@@ -58,7 +62,7 @@ const REQUIRED_FILES = [
   "scripts/serve.mjs"
 ];
 
-const HTML_PAGES = ["public/index.html", "public/404.html"];
+const HTML_PAGES = ["public/index.html", "public/mc/index.html", "public/404.html"];
 
 await check("必需文件存在且非空", async () => {
   for (const relativePath of REQUIRED_FILES) {
@@ -120,6 +124,68 @@ await check("反冲距离物理读数", async () => {
   return `${symmetric.di.toFixed(2)} fm / ${symmetric.qOpt.toFixed(2)} MeV`;
 });
 
+await check("反应道与纯蒙卡抽样统计", async () => {
+  const { REACTION_CHANNELS, deriveGeometry, getReactionChannel } = await import(
+    pathToFileURL(path.join(publicDir, "scripts/physics.js")).href
+  );
+  const { buildMonteCarloCsv, computeGrazingTheta, runMonteCarloSync, summarizeSimulation } = await import(
+    pathToFileURL(path.join(publicDir, "scripts/mc-engine.js")).href
+  );
+
+  assert(REACTION_CHANNELS.length === 8, `应包含 8 条反应道，当前为 ${REACTION_CHANNELS.length}`);
+  for (const ch of REACTION_CHANNELS) {
+    assert(ch.projectileMass + ch.targetMass === ch.ejectileMass + ch.residueMass, `${ch.id}: 质量数不守恒`);
+    assert(ch.projectileCharge + ch.targetCharge === ch.ejectileCharge + ch.residueCharge, `${ch.id}: 电荷数不守恒`);
+    const samplePoint = deriveGeometry(8, 1.2, ch);
+    assert(samplePoint.valid, `${ch.id}: 典型点应有效`);
+    assert(samplePoint.thetaLab >= 0 && samplePoint.thetaLab <= 180, `${ch.id}: 出射角越界`);
+  }
+
+  const li6Ad = getReactionChannel("6Li_209Bi_d_alpha");
+  const li6T3He = getReactionChannel("6Li_232Th_3He_t");
+  assert(li6Ad.ejectile === "α" && li6T3He.ejectile === "t", "⁶Li 团簇反应道应区分 α+d 与 t+³He");
+
+  const geomA = runMonteCarloSync({ totalEvents: 15000, seed: 12345, bSampling: "geometric", bMax: 25 });
+  const geomB = runMonteCarloSync({ totalEvents: 15000, seed: 12345, bSampling: "geometric", bMax: 25 });
+  assert(geomA.validCount === geomB.validCount && geomA.h2d[0] === geomB.h2d[0], "同种子同配置应精确可复现");
+
+  const sumGeom = summarizeSimulation(geomA);
+  const geomRatio = sumGeom.b.mean / 25;
+  assert(Math.abs(geomRatio - 2 / 3) < 0.02, `2π|b| 抽样 ⟨b⟩/b_max 应接近 0.667，实际 ${geomRatio.toFixed(4)}`);
+
+  const unif = runMonteCarloSync({
+    totalEvents: 15000,
+    seed: 12345,
+    bSampling: "uniform",
+    bMax: 25,
+    dSampling: "uniform",
+    dMin: -3,
+    dMax: 3
+  });
+  const sumUnif = summarizeSimulation(unif);
+  const unifRatio = sumUnif.b.mean / 25;
+  assert(Math.abs(unifRatio - 0.5) < 0.02, `均匀 b 抽样 ⟨b⟩/b_max 应接近 0.500，实际 ${unifRatio.toFixed(4)}`);
+  assert(Math.abs(sumUnif.d.mean) < 0.15, "对称均匀 d 均值应接近 0");
+
+  const mathCutRun = runMonteCarloSync({
+    totalEvents: 1000,
+    seed: 7,
+    bSampling: "uniform",
+    bMax: 15,
+    dSampling: "uniform",
+    dMin: -20,
+    dMax: -10
+  });
+  assert(mathCutRun.rejectedCount > 0, "D_f <= 0 极值应仅按数学定义域被剔除并统计");
+
+  const csv = buildMonteCarloCsv(geomA);
+  assert(csv.includes("h2d_theta_energy") && csv.includes("7Li_209Bi_t_alpha"), "CSV 导出应包含元信息与二维计数");
+  const grazing = computeGrazingTheta({ channelId: "7Li_209Bi_t_alpha", labEnergy: 40.02 }, 0);
+  assert(grazing && Number.isFinite(grazing.thetaLab) && grazing.thetaLab > 0 && grazing.thetaLab < 180,
+    "应能计算出有效的 θ_grazing 参考角");
+  return `8 反应道 · ⟨b⟩/b_max=${geomRatio.toFixed(3)} vs ${unifRatio.toFixed(3)} · θ_gr=${grazing.thetaLab.toFixed(1)}°`;
+});
+
 await check("HTML 基本结构", async () => {
   for (const page of HTML_PAGES) {
     const html = await readProjectFile(page);
@@ -138,9 +204,13 @@ await check("HTML 基本结构", async () => {
 await check("无外部运行时资源", async () => {
   const files = [
     "public/index.html",
+    "public/mc/index.html",
     "public/404.html",
     "public/styles/main.css",
-    "public/scripts/app.js"
+    "public/scripts/app.js",
+    "public/scripts/mc-app.js",
+    "public/scripts/mc-charts.js",
+    "public/scripts/mc-engine.js"
   ];
 
   for (const file of files) {
@@ -204,7 +274,15 @@ await check("本地引用完整", async () => {
 
 await check("无旧页面复制", async () => {
   const forbidden = ["Qopt_d_model", "Qopt_monte_carlo", "Breakup_model", "Qopt_model.html"];
-  const files = [...HTML_PAGES, "public/styles/main.css", "public/scripts/app.js"];
+  const files = [
+    ...HTML_PAGES,
+    "public/styles/main.css",
+    "public/scripts/app.js",
+    "public/scripts/mc-app.js",
+    "public/scripts/mc-charts.js",
+    "public/scripts/mc-engine.js",
+    "public/scripts/physics.js"
+  ];
 
   for (const file of files) {
     const text = await readProjectFile(file);
@@ -249,6 +327,9 @@ await check("无密钥特征", async () => {
     "public/styles/main.css",
     "public/scripts/app.js",
     "public/scripts/diagram.js",
+    "public/scripts/mc-app.js",
+    "public/scripts/mc-charts.js",
+    "public/scripts/mc-engine.js",
     "public/scripts/physics.js",
     "scripts/check.mjs",
     "scripts/check-deploy.mjs",
@@ -286,10 +367,14 @@ await check("本地 HTTP 冒烟", async () => {
 
   const cases = [
     { path: "/", status: 200, type: "text/html", includes: "Qopt Model" },
+    { path: "/mc/", status: 200, type: "text/html", includes: "相空间分布" },
     { path: "/404.html", status: 200, type: "text/html", includes: "404" },
     { path: "/styles/main.css", status: 200, type: "text/css" },
     { path: "/scripts/app.js", status: 200, type: "text/javascript" },
     { path: "/scripts/diagram.js", status: 200, type: "text/javascript" },
+    { path: "/scripts/mc-app.js", status: 200, type: "text/javascript" },
+    { path: "/scripts/mc-charts.js", status: 200, type: "text/javascript" },
+    { path: "/scripts/mc-engine.js", status: 200, type: "text/javascript" },
     { path: "/scripts/physics.js", status: 200, type: "text/javascript" },
     { path: "/favicon.svg", status: 200, type: "image/svg+xml" },
     { path: "/_headers", status: 404 },

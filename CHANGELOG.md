@@ -2,6 +2,16 @@
 
 本项目遵循语义化版本；页面内容尚未接入，当前为脚手架阶段。
 
+## [0.4.0] - 2026-11-26
+
+### Added
+
+- 新增 `/mc/` 纯粹 `(b, d)` 蒙卡模拟页面与首页共享顶栏导航（`01 · 转移几何图解` ↔ `02 · 蒙卡模拟`）。
+- 扩展 `public/scripts/physics.js`：新增可扩展 `REACTION_CHANNELS` 注册表，首批覆盖 `⁷Li (α+t)`、`⁶Li (α+d)`、`⁶Li (t+³He)` 两分支与 `²⁰⁹Bi`、`²³²Th` 组合共 8 条反应道，并为 `deriveGeometry` 补充 `thetaLab` 与数学定义域 `valid` 判定。
+- 新增 `public/scripts/mc-engine.js`：基于 Mulberry32 与 Box-Muller 实现可复现抽样，支持 `b`（`2π|b|` 几何截面 / 纯均匀）、`d`（高斯 / 均匀）、一键“全关仅均匀”、无任何唯象物理截断的仅数学定义域防错过滤、异步分批统计及 CSV 导出序列化。
+- 新增 `public/scripts/mc-charts.js` 与 `public/scripts/mc-app.js`：实现高 DPI 原生 Canvas 二维 `H(θ_lab, E_ej)` 热力图（log/linear 标尺、固定 `d₀` 与 `d=0` 解析对照线、悬停格点读数、PNG 导出）、`θ_lab / E_ej / Q_opt` 一维投影、`b / d` 抽样诊断直方图，以及五步抽样/筛选/加权方法流程与模型边界说明。
+- 调整 `/mc/` 为 PRL 图表论文风格：默认浅色纸面 + 白底高对比画布、四边内向主/次刻度、PRL 三十年倍对数彩虹色条（`10⁻³`–`1` 含对数次刻度）、`E(Q_opt)` 曲线标注、`θ_grazing` 纯视觉参考虚线，并提供浅色/深色模式切换。
+
 ## [0.3.0] - 2026-11-23
 
 ### Added
