@@ -74,6 +74,16 @@ function formatTick(value) {
   return value.toFixed(1);
 }
 
+function formatCountLabel(value) {
+  if (!(value > 0)) {
+    return "0";
+  }
+  if (value >= 100 || Math.abs(value - Math.round(value)) < 1e-6) {
+    return String(Math.round(value));
+  }
+  return value >= 10 ? value.toFixed(1) : value.toFixed(2);
+}
+
 function drawCurvePath(ctx, points, toX, toY, strokeStyle, dashed, width = 2) {
   if (!points || points.length < 2) {
     return;
@@ -195,7 +205,7 @@ function drawPrlColorbar(ctx, palette, barRect, scaleMode, maxVal) {
       ctx.moveTo(barRect.x + barRect.w - 5, y);
       ctx.lineTo(barRect.x + barRect.w + 4, y);
       ctx.stroke();
-      ctx.fillText(String(Math.round(maxVal * t)), barRect.x + barRect.w + 7, y);
+      ctx.fillText(formatCountLabel(maxVal * t), barRect.x + barRect.w + 7, y);
     }
   }
 
@@ -242,7 +252,7 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   const toX = (theta) => plotRect.x + ((theta - grid.thetaMin) / (grid.thetaMax - grid.thetaMin)) * plotRect.w;
   const toY = (energy) => plotRect.y + plotRect.h - ((energy - grid.energyMin) / (grid.energyMax - grid.energyMin)) * plotRect.h;
 
-  const maxVal = Math.max(1, state.h2dMax);
+  const maxVal = state.h2dMax > 0 ? state.h2dMax : 1;
   const cellW = plotRect.w / grid.nThetaBins;
   const cellH = plotRect.h / grid.nEnergyBins;
 
@@ -401,7 +411,8 @@ export function renderHistogramCanvas(canvas, bins, options) {
     color = palette.cyan,
     xLabel = "",
     referenceValue = null,
-    referenceLabel = ""
+    referenceLabel = "",
+    overlayBins = null
   } = options;
 
   const margin = { top: 18, right: 14, bottom: 40, left: 48 };
@@ -414,13 +425,40 @@ export function renderHistogramCanvas(canvas, bins, options) {
   ctx.fillStyle = palette.plotBg;
   ctx.fillRect(plotRect.x, plotRect.y, plotRect.w, plotRect.h);
 
-  let peak = 1;
+  let peak = 0;
   for (let i = 0; i < bins.length; i += 1) {
     if (bins[i] > peak) peak = bins[i];
   }
+  if (!(peak > 0)) peak = 1;
 
   const barW = plotRect.w / Math.max(1, bins.length);
   const maxBarH = Math.max(20, plotRect.h - 22);
+
+  if (overlayBins && overlayBins.length === bins.length) {
+    let overlayPeak = 0;
+    for (let i = 0; i < overlayBins.length; i += 1) {
+      if (overlayBins[i] > overlayPeak) overlayPeak = overlayBins[i];
+    }
+    if (overlayPeak > 0) {
+      ctx.save();
+      ctx.strokeStyle = palette.curveRef;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let i = 0; i < overlayBins.length; i += 1) {
+        const x0 = plotRect.x + i * barW;
+        const x1 = x0 + barW;
+        const y = plotRect.y + plotRect.h - (overlayBins[i] / overlayPeak) * maxBarH;
+        if (i === 0) ctx.moveTo(x0, plotRect.y + plotRect.h);
+        ctx.lineTo(x0, y);
+        ctx.lineTo(x1, y);
+      }
+      ctx.lineTo(plotRect.x + plotRect.w, plotRect.y + plotRect.h);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   ctx.save();
   ctx.fillStyle = color;
   ctx.globalAlpha = palette.isDark ? 0.28 : 0.18;
@@ -481,7 +519,7 @@ export function renderHistogramCanvas(canvas, bins, options) {
   ctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.textAlign = "right";
   ctx.textBaseline = "top";
-  ctx.fillText(String(peak), plotRect.x - 6, plotRect.y);
+  ctx.fillText(formatCountLabel(peak), plotRect.x - 6, plotRect.y);
   ctx.textBaseline = "bottom";
   ctx.fillText("0", plotRect.x - 6, plotRect.y + plotRect.h);
 

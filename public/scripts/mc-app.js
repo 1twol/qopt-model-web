@@ -1,4 +1,4 @@
-import { REACTION_CHANNELS, getReactionChannel } from "./physics.js?v=20261126c";
+import { REACTION_CHANNELS, getReactionChannel } from "./physics.js?v=20261127a";
 import {
   DEFAULT_MC_CONFIG,
   buildMonteCarloCsv,
@@ -7,14 +7,22 @@ import {
   createSimulationState,
   runSimulationStep,
   summarizeSimulation
-} from "./mc-engine.js?v=20261126c";
-import { exportCanvasPng, renderHeatmapCanvas, renderHistogramCanvas } from "./mc-charts.js?v=20261126c";
+} from "./mc-engine.js?v=20261127a";
+import { exportCanvasPng, renderHeatmapCanvas, renderHistogramCanvas } from "./mc-charts.js?v=20261127a";
 
 const channelSelect = document.querySelector("#mc-channel");
 const channelMeta = document.querySelector("#mc-channel-meta");
 const labEnergyInput = document.querySelector("#mc-elab");
 const resetEnergyButton = document.querySelector("#mc-reset-elab");
 const bMaxInput = document.querySelector("#mc-bmax");
+const ptrParamsBlock = document.querySelector("#mc-ptr-params");
+const ptrGaussianFields = document.querySelector("#mc-ptr-gaussian-fields");
+const ptrSemiFields = document.querySelector("#mc-ptr-semi-fields");
+const grazingReadout = document.querySelector("#mc-grazing-readout");
+const grazingR0Input = document.querySelector("#mc-r0");
+const grazingSigmaInput = document.querySelector("#mc-gsigma");
+const absDiffusenessInput = document.querySelector("#mc-aabs");
+const tunnelKappaInput = document.querySelector("#mc-kappa");
 const dMeanInput = document.querySelector("#mc-dmean");
 const dSigmaInput = document.querySelector("#mc-dsigma");
 const dMinInput = document.querySelector("#mc-dmin");
@@ -24,6 +32,7 @@ const gaussianFields = document.querySelector("#mc-d-gaussian-fields");
 const uniformFields = document.querySelector("#mc-d-uniform-fields");
 
 const bSamplingButtons = document.querySelectorAll("[data-b-sampling]");
+const pTrModeButtons = document.querySelectorAll("[data-ptr-mode]");
 const dSamplingButtons = document.querySelectorAll("[data-d-sampling]");
 const eventButtons = document.querySelectorAll("[data-events]");
 const scaleButtons = document.querySelectorAll("[data-scale-mode]");
@@ -57,9 +66,11 @@ const metaEnergy = document.querySelector("#mc-meta-energy");
 const metaQopt = document.querySelector("#mc-meta-qopt");
 const metaB = document.querySelector("#mc-meta-b");
 const metaD = document.querySelector("#mc-meta-d");
+const histBTitle = document.querySelector("#mc-hist-b-title");
 
 const flowChannel = document.querySelector("#mc-flow-channel");
 const flowSampling = document.querySelector("#mc-flow-sampling");
+const flowWeight = document.querySelector("#mc-flow-weight");
 const flowRejected = document.querySelector("#mc-flow-rejected");
 
 const heatmapCanvas = document.querySelector("#mc-heatmap");
@@ -75,6 +86,7 @@ const uiState = {
   channelId: DEFAULT_MC_CONFIG.channelId,
   labEnergy: DEFAULT_MC_CONFIG.labEnergy,
   bSampling: DEFAULT_MC_CONFIG.bSampling,
+  pTrMode: DEFAULT_MC_CONFIG.pTrMode,
   dSampling: DEFAULT_MC_CONFIG.dSampling,
   totalEvents: DEFAULT_MC_CONFIG.totalEvents,
   scaleMode: "log",
@@ -87,6 +99,7 @@ let simState = null;
 let curveD0 = [];
 let curveZero = [];
 let grazingTheta = null;
+let grazingBg = null;
 let lastPlotMetrics = null;
 let rafId = null;
 let debounceTimer = null;
@@ -144,6 +157,11 @@ function readFormConfig() {
     seed: Number(seedInput.value),
     bSampling: uiState.bSampling,
     bMax: Number(bMaxInput.value),
+    pTrMode: uiState.pTrMode,
+    grazingR0: Number(grazingR0Input.value),
+    grazingSigmaD: Number(grazingSigmaInput.value),
+    absDiffuseness: Number(absDiffusenessInput.value),
+    tunnelKappa: Number(tunnelKappaInput.value),
     dSampling: uiState.dSampling,
     dMean: Number(dMeanInput.value),
     dSigma: Number(dSigmaInput.value),
@@ -155,6 +173,11 @@ function readFormConfig() {
 function syncControlsUi() {
   bSamplingButtons.forEach((btn) => {
     const selected = btn.dataset.bSampling === uiState.bSampling;
+    btn.classList.toggle("is-selected", selected);
+    btn.setAttribute("aria-pressed", String(selected));
+  });
+  pTrModeButtons.forEach((btn) => {
+    const selected = btn.dataset.ptrMode === uiState.pTrMode;
     btn.classList.toggle("is-selected", selected);
     btn.setAttribute("aria-pressed", String(selected));
   });
@@ -178,10 +201,20 @@ function syncControlsUi() {
 
   gaussianFields.classList.toggle("mc-hidden", uiState.dSampling !== "gaussian");
   uniformFields.classList.toggle("mc-hidden", uiState.dSampling !== "uniform");
+  ptrParamsBlock.classList.toggle("mc-hidden", uiState.pTrMode === "none");
+  ptrGaussianFields.classList.toggle("mc-hidden", uiState.pTrMode !== "gaussian");
+  ptrSemiFields.classList.toggle("mc-hidden", uiState.pTrMode !== "semiclassical");
 
   const bDesc = uiState.bSampling === "geometric" ? "b: 2π|b| 几何截面" : "b: 均匀 [0, b_max]";
   const dDesc = uiState.dSampling === "gaussian" ? "d: 高斯" : "d: 均匀区间";
   flowSampling.textContent = `${bDesc} · ${dDesc}`;
+  if (uiState.pTrMode === "gaussian") {
+    flowWeight.textContent = "权重 w = exp[-(D_i - R_g)²/(2σ_D²)]";
+  } else if (uiState.pTrMode === "semiclassical") {
+    flowWeight.textContent = "权重 w = P_surv(D_i)·exp[-2κ(D_i - R_g)+]";
+  } else {
+    flowWeight.textContent = "权重 w = 1 · 纯几何基线";
+  }
 }
 
 function drawMainHeatmap() {
@@ -235,14 +268,28 @@ function renderAllCharts() {
   });
 
   const expectedBRatio = config.bSampling === "geometric" ? 2 / 3 : 0.5;
-  renderHistogramCanvas(histBCanvas, simState.bBins, {
-    min: grid.bMin,
-    max: grid.bMax,
-    color: accent,
-    xLabel: "抽样碰撞参数 b (fm)",
-    referenceValue: config.bMax * expectedBRatio,
-    referenceLabel: `理论 ⟨b⟩ ${(config.bMax * expectedBRatio).toFixed(1)}`
-  });
+  if (config.pTrMode === "none") {
+    histBTitle.textContent = "碰撞参数输入分布 b";
+    renderHistogramCanvas(histBCanvas, simState.bBins, {
+      min: grid.bMin,
+      max: grid.bMax,
+      color: accent,
+      xLabel: "抽样碰撞参数 b (fm)",
+      referenceValue: config.bMax * expectedBRatio,
+      referenceLabel: `理论 ⟨b⟩ ${(config.bMax * expectedBRatio).toFixed(1)}`
+    });
+  } else {
+    histBTitle.textContent = "有效碰撞参数分布 b (实线含 P_tr · 虚线原采样)";
+    renderHistogramCanvas(histBCanvas, simState.bBins, {
+      min: grid.bMin,
+      max: grid.bMax,
+      color: accent,
+      xLabel: "有效碰撞参数 b (fm)",
+      referenceValue: grazingBg,
+      referenceLabel: grazingBg !== null ? `b_g ${grazingBg.toFixed(2)}` : "",
+      overlayBins: simState.rawBBins
+    });
+  }
 
   const dRef = config.dSampling === "gaussian" ? config.dMean : 0.5 * (config.dMin + config.dMax);
   renderHistogramCanvas(histDCanvas, simState.dBins, {
@@ -276,12 +323,19 @@ function updateReadouts() {
   flowRejected.textContent = `当前剔除：${formatNumber(summary.rejectedCount)}`;
 
   const bRatio = Number.isFinite(summary.b.mean) && config.bMax > 0 ? summary.b.mean / config.bMax : NaN;
-  statB.textContent = Number.isFinite(summary.b.mean)
-    ? `${summary.b.mean.toFixed(2)} fm (${bRatio.toFixed(3)} b_max)`
-    : "--";
-  statBSub.textContent = config.bSampling === "geometric"
-    ? "2π|b| 理论期望 0.667 b_max"
-    : "均匀 b 理论期望 0.500 b_max";
+  if (config.pTrMode === "none") {
+    statB.textContent = Number.isFinite(summary.b.mean)
+      ? `${summary.b.mean.toFixed(2)} fm (${bRatio.toFixed(3)} b_max)`
+      : "--";
+    statBSub.textContent = config.bSampling === "geometric"
+      ? "2π|b| 理论期望 0.667 b_max"
+      : "均匀 b 理论期望 0.500 b_max";
+  } else {
+    statB.textContent = Number.isFinite(summary.b.mean)
+      ? `⟨b⟩_eff = ${summary.b.mean.toFixed(2)} fm`
+      : "--";
+    statBSub.textContent = `有效权重比 Σw/N = ${(summary.meanWeight * 100).toFixed(2)}%${grazingBg !== null ? ` · b_g = ${grazingBg.toFixed(2)} fm` : ""}`;
+  }
 
   statKin.textContent = Number.isFinite(summary.thetaLab.mean)
     ? `${summary.thetaLab.mean.toFixed(1)}° / ${summary.ejectileEnergy.mean.toFixed(2)} MeV`
@@ -336,11 +390,25 @@ function startSimulation() {
   legendD0.textContent = `固定 d = ${refD.toFixed(2)} fm 解析线`;
   curveD0 = computeAnalyticCurve(config, refD);
   curveZero = computeAnalyticCurve(config, 0);
-  const grazing = computeGrazingTheta(config, 0);
+  const grazing = computeGrazingTheta(config, 0, config.grazingR0);
   grazingTheta = grazing ? grazing.thetaLab : null;
+  grazingBg = grazing ? grazing.bg : null;
   legendGrazing.textContent = grazingTheta !== null
     ? `θ_grazing = ${grazingTheta.toFixed(1)}° 擦边角参考`
     : "θ_grazing 擦边角参考";
+  const grazingPills = [
+    `R_g = ${config.grazingRadius.toFixed(2)} fm`,
+    grazingBg !== null ? `b_g = ${grazingBg.toFixed(2)} fm` : "b_g 无实根 (D_min ≥ R_g)",
+    `推荐 κ = ${config.channel.clusterKappa.toFixed(2)} fm⁻¹`
+  ];
+  grazingReadout.replaceChildren(
+    ...grazingPills.map((text) => {
+      const pill = document.createElement("span");
+      pill.className = "mc-meta-pill";
+      pill.textContent = text;
+      return pill;
+    })
+  );
 
   renderChannelMetadata(config.channel, config.labEnergy);
   syncControlsUi();
@@ -362,6 +430,7 @@ channelSelect.addEventListener("change", () => {
   const channel = getReactionChannel(uiState.channelId);
   uiState.labEnergy = channel.defaultLabEnergy;
   labEnergyInput.value = String(channel.defaultLabEnergy);
+  tunnelKappaInput.value = channel.clusterKappa.toFixed(2);
   startSimulation();
 });
 
@@ -374,6 +443,13 @@ resetEnergyButton.addEventListener("click", () => {
 bSamplingButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
     uiState.bSampling = btn.dataset.bSampling;
+    startSimulation();
+  });
+});
+
+pTrModeButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    uiState.pTrMode = btn.dataset.ptrMode;
     startSimulation();
   });
 });
@@ -395,10 +471,11 @@ eventButtons.forEach((btn) => {
 allUniformButton.addEventListener("click", () => {
   uiState.bSampling = "uniform";
   uiState.dSampling = "uniform";
+  uiState.pTrMode = "none";
   startSimulation();
 });
 
-[labEnergyInput, bMaxInput, dMeanInput, dSigmaInput, dMinInput, dMaxInput, seedInput].forEach((input) => {
+[labEnergyInput, bMaxInput, grazingR0Input, grazingSigmaInput, absDiffusenessInput, tunnelKappaInput, dMeanInput, dSigmaInput, dMinInput, dMaxInput, seedInput].forEach((input) => {
   input.addEventListener("change", startSimulation);
   input.addEventListener("input", scheduleRestart);
 });
@@ -461,7 +538,8 @@ heatmapCanvas.addEventListener("mousemove", (event) => {
   const eCenter = grid.energyMin + (eIdx + 0.5) * grid.energyStep;
 
   uiState.hoverBin = { thIdx, eIdx };
-  hoverReadout.textContent = `θ = ${thCenter.toFixed(1)}° · E = ${eCenter.toFixed(1)} MeV · 计数 = ${formatNumber(count)}`;
+  const countText = simState.config.pTrMode === "none" ? `计数 = ${formatNumber(count)}` : `权重计数 = ${count.toFixed(2)}`;
+  hoverReadout.textContent = `θ = ${thCenter.toFixed(1)}° · E = ${eCenter.toFixed(1)} MeV · ${countText}`;
   drawMainHeatmap();
 });
 

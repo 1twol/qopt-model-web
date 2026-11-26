@@ -392,6 +392,8 @@ sub, sup { line-height: 0; }
   border-radius: 3px;
   overflow: hidden;
 }
+.mc-segmented-3 { grid-template-columns: repeat(3, 1fr); }
+.mc-segmented-3 .mc-seg-btn { padding: 7px 5px; font-size: calc(10px + var(--font-boost)); }
 .mc-seg-btn {
   padding: 7px 10px;
   background: transparent;
@@ -404,6 +406,13 @@ sub, sup { line-height: 0; }
 .mc-seg-btn + .mc-seg-btn { border-left: 1px solid var(--line); }
 .mc-seg-btn:hover { color: var(--accent); }
 .mc-seg-btn.is-selected { background: rgba(228, 182, 106, .12); color: var(--accent); }
+.mc-ptr-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--line);
+}
 .mc-chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
 .mc-chip {
   padding: 5px 10px;

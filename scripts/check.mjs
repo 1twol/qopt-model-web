@@ -128,7 +128,13 @@ await check("反应道与纯蒙卡抽样统计", async () => {
   const { REACTION_CHANNELS, deriveGeometry, getReactionChannel } = await import(
     pathToFileURL(path.join(publicDir, "scripts/physics.js")).href
   );
-  const { buildMonteCarloCsv, computeGrazingTheta, runMonteCarloSync, summarizeSimulation } = await import(
+  const {
+    buildMonteCarloCsv,
+    computeGrazingTheta,
+    evaluateTransferProbability,
+    runMonteCarloSync,
+    summarizeSimulation
+  } = await import(
     pathToFileURL(path.join(publicDir, "scripts/mc-engine.js")).href
   );
 
@@ -144,6 +150,9 @@ await check("反应道与纯蒙卡抽样统计", async () => {
   const li6Ad = getReactionChannel("6Li_209Bi_d_alpha");
   const li6T3He = getReactionChannel("6Li_232Th_3He_t");
   assert(li6Ad.ejectile === "α" && li6T3He.ejectile === "t", "⁶Li 团簇反应道应区分 α+d 与 t+³He");
+  const li7At = getReactionChannel("7Li_209Bi_t_alpha");
+  assert(li6Ad.clusterKappa < li7At.clusterKappa && li7At.clusterKappa < li6T3He.clusterKappa,
+    "团簇渐近衰减系数 κ 应随结合能单调递增 (α+d < α+t < t+³He)");
 
   const geomA = runMonteCarloSync({ totalEvents: 15000, seed: 12345, bSampling: "geometric", bMax: 25 });
   const geomB = runMonteCarloSync({ totalEvents: 15000, seed: 12345, bSampling: "geometric", bMax: 25 });
@@ -183,7 +192,42 @@ await check("反应道与纯蒙卡抽样统计", async () => {
   const grazing = computeGrazingTheta({ channelId: "7Li_209Bi_t_alpha", labEnergy: 40.02 }, 0);
   assert(grazing && Number.isFinite(grazing.thetaLab) && grazing.thetaLab > 0 && grazing.thetaLab < 180,
     "应能计算出有效的 θ_grazing 参考角");
-  return `8 反应道 · ⟨b⟩/b_max=${geomRatio.toFixed(3)} vs ${unifRatio.toFixed(3)} · θ_gr=${grazing.thetaLab.toFixed(1)}°`;
+
+  const gausWeighted = runMonteCarloSync({
+    totalEvents: 15000,
+    seed: 12345,
+    bSampling: "geometric",
+    bMax: 25,
+    pTrMode: "gaussian",
+    grazingR0: 1.5,
+    grazingSigmaD: 1.2
+  });
+  const sumGaus = summarizeSimulation(gausWeighted);
+  assert(Math.abs(sumGaus.rawB.mean / 25 - 2 / 3) < 0.02, "启用 P_tr 时原始 b 抽样分布仍应保持 2π|b|");
+  assert(Math.abs(sumGaus.b.mean - grazing.bg) < 1.5,
+    `擦边高斯窗应把有效 ⟨b⟩ 拉近 b_g (${grazing.bg.toFixed(2)} fm)，实际 ${sumGaus.b.mean.toFixed(2)} fm`);
+
+  const semiWeighted = runMonteCarloSync({
+    totalEvents: 15000,
+    seed: 12345,
+    bSampling: "geometric",
+    bMax: 25,
+    pTrMode: "semiclassical",
+    grazingR0: 1.5,
+    absDiffuseness: 0.55
+  });
+  const sumSemi = summarizeSimulation(semiWeighted);
+  assert(sumSemi.b.mean < 10 && sumSemi.meanWeight > 0 && sumSemi.meanWeight < 0.3,
+    "半经典吸收×隧穿应压低远距散射并聚焦到擦边带");
+  const pInnerG = evaluateTransferProbability(9.3, { pTrMode: "gaussian", grazingR0: 1.5, grazingSigmaD: 1.2 });
+  const pInnerS = evaluateTransferProbability(9.3, { pTrMode: "semiclassical", grazingR0: 1.5, absDiffuseness: 0.55 });
+  const pTailG = evaluateTransferProbability(16.0, { pTrMode: "gaussian", grazingR0: 1.5, grazingSigmaD: 1.2 });
+  const pTailS = evaluateTransferProbability(16.0, { pTrMode: "semiclassical", grazingR0: 1.5, absDiffuseness: 0.55 });
+  assert(pInnerS < pInnerG && pTailS > pTailG, "半经典 吸收×隧穿 应满足：内侧强吸收更陡、外侧隧穿拖尾更长");
+
+  const weightedCsv = buildMonteCarloCsv(semiWeighted);
+  assert(weightedCsv.includes("p_tr_mode=semiclassical"), "CSV 元信息应记录当前 P_tr 模式");
+  return `8 反应道 · ⟨b⟩_eff(gaus/semi)=${sumGaus.b.mean.toFixed(2)}/${sumSemi.b.mean.toFixed(2)} fm · θ_gr=${grazing.thetaLab.toFixed(1)}°`;
 });
 
 await check("HTML 基本结构", async () => {

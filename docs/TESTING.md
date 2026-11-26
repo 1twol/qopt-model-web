@@ -18,7 +18,7 @@ npm test
 8. 扫描密钥特征。
 9. 启动本地 HTTP 服务，验证 200/404、Content-Type 与自定义 404。
 10. 校验 `b` 正负镜像的 `D_i / Q_opt` 一致、`D_f = D_i + d`，以及 `b = 0` 的关系。
-11. 校验 `REACTION_CHANNELS` 全部 8 条反应道质量/电荷守恒与运动学有效性，校验 `mc-engine.js` 的可复现性、`2π|b|` 均值比 `2/3`、均匀抽样均值比 `1/2`、无物理截断下的仅数学定义域剔除计数、`computeGrazingTheta` 擦边角参考计算与 CSV 导出字段。
+11. 校验 `REACTION_CHANNELS` 全部 8 条反应道质量/电荷守恒与团簇 `κ` 单调性，校验 `mc-engine.js` 的可复现性、`2π|b|` 与均匀 `b` 均值比、`P_tr(D_i)` 高斯擦边窗与半经典吸收×隧穿加权行为、仅数学定义域剔除计数、`computeGrazingTheta` 参考角及 CSV 导出字段。
 
 ## 部署预检
 

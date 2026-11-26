@@ -1,9 +1,21 @@
 const COULOMB_CONSTANT = 1.43996448;
 const AMU_MEV = 931.49410242;
+const HBARC_MEV_FM = 197.3269804;
+const CLUSTER_BINDING_MEV = Object.freeze({
+  "α + t": 2.467,
+  "α + d": 1.474,
+  "t + ³He": 15.795
+});
 
 function createChannel(spec) {
+  const capturedMass = spec.projectileMass - spec.ejectileMass;
+  const reducedClusterMass = (spec.ejectileMass * capturedMass) / spec.projectileMass;
+  const clusterBindingEnergy = spec.clusterBindingEnergy ?? CLUSTER_BINDING_MEV[spec.clusterForm] ?? 2.5;
+  const clusterKappa = Math.sqrt(2 * reducedClusterMass * AMU_MEV * clusterBindingEnergy) / HBARC_MEV_FM;
   return Object.freeze({
     ...spec,
+    clusterBindingEnergy,
+    clusterKappa,
     alphaMass: spec.ejectileMass,
     alphaCharge: spec.ejectileCharge,
     labEnergy: spec.defaultLabEnergy,

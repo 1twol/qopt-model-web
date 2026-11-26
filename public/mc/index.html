@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#f4f6f9">
   <title>纯 (b, d) 蒙卡模拟 — Qopt Model</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles/main.css?v=20261126c">
-  <script type="module" src="/scripts/mc-app.js?v=20261126c"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=20261127a">
+  <script type="module" src="/scripts/mc-app.js?v=20261127a"></script>
 </head>
 <body class="mc-page">
   <header class="site-header">
@@ -26,7 +26,7 @@
     <section class="intro mc-intro">
       <p class="eyebrow">纯粹 (b, d) 蒙卡模拟</p>
       <h1>相空间分布 <span class="title-symbol">H(θ, E)</span></h1>
-      <p class="intro-copy">只保留 (b, d) 抽样与纯库仑轨道匹配：不加掠射窗函数、位垒穿透或唯象限制，直接观察碰撞参数截面权重、d 展宽与不同团簇反应道如何塑造二维相空间。</p>
+      <p class="intro-copy">默认只保留 (b, d) 抽样与纯库仑轨道匹配（w = 1 基线）；同时支持叠加基于最近距离 D<sub>i</sub> 的擦边转移概率 P<sub>tr</sub>(D<sub>i</sub>)（高斯擦边窗或半经典吸收 × 隧穿），便于直观对照纯几何截面与擦边机制的差异。</p>
     </section>
 
     <section class="mc-workspace" aria-label="蒙卡模拟控制与二维相空间">
@@ -53,7 +53,7 @@
         </div>
 
         <div class="mc-control-group">
-          <p class="mc-group-title">02 · 碰撞参数 b 抽样</p>
+          <p class="mc-group-title">02 · 碰撞参数 b 与 P<sub>tr</sub>(D<sub>i</sub>)</p>
           <div class="mc-field">
             <span class="mc-field-label">径向抽样权重</span>
             <div class="mc-segmented" role="group" aria-label="b 抽样方式">
@@ -64,6 +64,35 @@
           <div class="mc-field">
             <label for="mc-bmax">最大碰撞参数 b<sub>max</sub> (fm)</label>
             <input class="mc-number" id="mc-bmax" type="number" min="4" max="60" step="0.5" value="25">
+          </div>
+          <div class="mc-field">
+            <span class="mc-field-label">转移概率权重 P<sub>tr</sub>(D<sub>i</sub>)</span>
+            <div class="mc-segmented mc-segmented-3" role="group" aria-label="转移概率权重模式">
+              <button class="mc-seg-btn is-selected" type="button" data-ptr-mode="none" aria-pressed="true">无限制 w=1</button>
+              <button class="mc-seg-btn" type="button" data-ptr-mode="gaussian" aria-pressed="false">擦边高斯窗</button>
+              <button class="mc-seg-btn" type="button" data-ptr-mode="semiclassical" aria-pressed="false">吸收×隧穿</button>
+            </div>
+          </div>
+          <div class="mc-ptr-block mc-hidden" id="mc-ptr-params">
+            <div class="mc-channel-meta" id="mc-grazing-readout" aria-live="polite"></div>
+            <div class="mc-field">
+              <label for="mc-r0">擦边半径系数 r₀ (fm，定义 R<sub>g</sub>)</label>
+              <input class="mc-number" id="mc-r0" type="number" min="1.0" max="2.2" step="0.02" value="1.50">
+            </div>
+            <div class="mc-field" id="mc-ptr-gaussian-fields">
+              <label for="mc-gsigma">D<sub>i</sub> 擦边窗宽 σ<sub>D</sub> (fm)</label>
+              <input class="mc-number" id="mc-gsigma" type="number" min="0.1" max="5.0" step="0.1" value="1.2">
+            </div>
+            <div class="mc-field-row mc-hidden" id="mc-ptr-semi-fields">
+              <div class="mc-field">
+                <label for="mc-aabs">吸收弥散 a<sub>abs</sub> (fm)</label>
+                <input class="mc-number" id="mc-aabs" type="number" min="0.1" max="2.5" step="0.05" value="0.55">
+              </div>
+              <div class="mc-field">
+                <label for="mc-kappa">隧穿衰减 κ (fm⁻¹)</label>
+                <input class="mc-number" id="mc-kappa" type="number" min="0.05" max="3.0" step="0.01" value="0.45">
+              </div>
+            </div>
           </div>
         </div>
 
@@ -228,7 +257,7 @@
       <div class="mc-grid-2">
         <article class="mc-card">
           <div class="mc-card-head">
-            <h3>碰撞参数输入分布 b</h3>
+            <h3 id="mc-hist-b-title">碰撞参数输入分布 b</h3>
             <span class="mc-card-meta" id="mc-meta-b">--</span>
           </div>
           <canvas class="mc-mini-canvas" id="mc-hist-b" aria-label="碰撞参数抽样分布直方图"></canvas>
@@ -267,20 +296,20 @@
         </article>
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 03</span>
-          <h3>纯库仑轨道匹配</h3>
-          <p>按同一套半经典公式依次求解 D<sub>i</sub> → D<sub>f</sub> = D<sub>i</sub> + d → Q<sub>opt</sub> → E<sub>f</sub> = E<sub>i</sub> + Q<sub>opt</sub> → ψ<sub>out</sub> → 实验室系 (θ<sub>lab</sub>, E<sub>ej</sub>)。</p>
-          <span class="mc-step-state">权重 w = 1 · 无额外修正</span>
+          <h3>库仑匹配与概率权重</h3>
+          <p>按半经典公式求解 D<sub>i</sub> → D<sub>f</sub> = D<sub>i</sub> + d → Q<sub>opt</sub> → E<sub>f</sub> → (θ<sub>lab</sub>, E<sub>ej</sub>)，并按当前模式赋以权重 w = P<sub>tr</sub>(D<sub>i</sub>)。</p>
+          <span class="mc-step-state" id="mc-flow-weight">权重 w = 1 · 纯几何基线</span>
         </article>
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 04</span>
           <h3>仅数学定义域防错</h3>
-          <p>不施加掠射窗、Q<sub>opt</sub> 物理截断、位垒穿透或存活因子，仅剔除 D<sub>f</sub> ≤ 0、T<sub>i</sub> &lt; 0 或 E<sub>f</sub> ≤ 0 等会导致 NaN 的无解点并公开计数。</p>
+          <p>即使开启 P<sub>tr</sub>(D<sub>i</sub>) 也仅作连续权重（不硬截断物理参数）；始终只剔除 D<sub>f</sub> ≤ 0、T<sub>i</sub> &lt; 0 或 E<sub>f</sub> ≤ 0 的无解点并公开计数。</p>
           <span class="mc-step-state" id="mc-flow-rejected">当前剔除：0</span>
         </article>
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 05</span>
           <h3>直方图分箱与解析对照</h3>
-          <p>对全部有效事件等权填入二维矩阵 H(θ<sub>lab</sub>, E<sub>ej</sub>) 与三幅一维投影谱，并叠画固定 d₀ 与 d = 0 的解析曲线供结构对照。</p>
+          <p>将全部有效事件按权重 w 填入二维矩阵 H(θ<sub>lab</sub>, E<sub>ej</sub>) 与各一维投影谱，并叠画固定 d₀、d = 0 解析曲线与 θ<sub>grazing</sub> 参考。</p>
           <span class="mc-step-state">2° × 1/2 MeV 分箱</span>
         </article>
       </div>
