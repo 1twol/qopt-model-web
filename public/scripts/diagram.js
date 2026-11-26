@@ -330,13 +330,15 @@ export function renderReactionAnimation(frame, progress) {
     const distanceFocus = smoothstep(OUTGOING_START, 0.74, p);
     const opened = smoothstep(OUTGOING_START, 0.78, p);
     const currentX = frame.insetBand.startX + (frame.insetBand.endX - frame.insetBand.startX) * opened;
-    line(layer, frame.insetBand.startX, frame.insetBand.y, currentX, frame.insetBand.y, {
-      stroke: "#e4b66a",
-      "stroke-width": 3,
-      "stroke-linecap": "round",
-      "marker-end": "url(#arrow-amber)",
-      opacity: (distanceFocus * 0.95).toFixed(3)
-    });
+    if (Math.abs(currentX - frame.insetBand.startX) > 1) {
+      line(layer, frame.insetBand.startX, frame.insetBand.y, currentX, frame.insetBand.y, {
+        stroke: "#e4b66a",
+        "stroke-width": 3,
+        "stroke-linecap": "round",
+        "marker-end": "url(#arrow-amber)",
+        opacity: (distanceFocus * 0.95).toFixed(3)
+      });
+    }
     circle(layer, frame.insetBand.startX, frame.insetBand.y, 5, {
       fill: "none",
       stroke: "#e4b66a",
@@ -382,13 +384,12 @@ export function renderReactionAnimation(frame, progress) {
 
   if (p >= APPROACH_END - 0.01) {
     const split = smoothstep(APPROACH_END, SPLIT_END, p);
-    const [alphaStartX, alphaStartY] = frame.alphaStart;
+    const [liX, liY] = frame.perihelionScreen;
     const [tritonStartX, tritonStartY] = frame.tritonStart;
     const outgoingStartX = frame.outgoingStart[0];
     const outgoingStartY = frame.outgoingStart[1];
-    const alphaHandoff = smoothstep(APPROACH_END, SPLIT_END, p);
-    let alphaX = alphaStartX + (outgoingStartX - alphaStartX) * alphaHandoff;
-    let alphaY = alphaStartY + (outgoingStartY - alphaStartY) * alphaHandoff;
+    let alphaX = liX + (outgoingStartX - liX) * split;
+    let alphaY = liY + (outgoingStartY - liY) * split;
     const outgoing = clamp01((p - OUTGOING_START) / (OUTGOING_END - OUTGOING_START));
     const outgoingTravel = 1 - Math.pow(1 - outgoing, 1.18);
 
@@ -407,9 +408,11 @@ export function renderReactionAnimation(frame, progress) {
     const alphaOpacity = split * (1 - smoothstep(0.9, 0.97, p));
     if (alphaOpacity > 0) drawAlphaActor(layer, alphaX, alphaY, alphaOpacity);
 
+    const tritonSplitX = liX + (tritonStartX - liX) * split;
+    const tritonSplitY = liY + (tritonStartY - liY) * split;
     const tritonProgress = smoothstep(SPLIT_END, ABSORB_END, p);
-    const tritonX = tritonStartX + (frame.targetSurface[0] - tritonStartX) * tritonProgress;
-    const tritonY = tritonStartY + (frame.targetSurface[1] - tritonStartY) * tritonProgress;
+    const tritonX = tritonSplitX + (frame.targetSurface[0] - tritonSplitX) * tritonProgress;
+    const tritonY = tritonSplitY + (frame.targetSurface[1] - tritonSplitY) * tritonProgress;
     const tritonOpacity = split * (1 - smoothstep(0.62, ABSORB_END, p));
     const tritonScale = 1 - 0.62 * smoothstep(0.58, ABSORB_END, p);
     if (tritonOpacity > 0) drawTritonActor(layer, tritonX, tritonY, tritonOpacity, tritonScale);
@@ -444,8 +447,8 @@ export function renderReactionAnimation(frame, progress) {
 
     if (p < 0.82) {
       const recoilOpacity = 1 - smoothstep(0.7, 0.82, p);
-      const directionX = frame.targetSurface[0] - frame.tritonStart[0];
-      const directionY = frame.targetSurface[1] - frame.tritonStart[1];
+      const directionX = TARGET_X - frame.perihelionScreen[0];
+      const directionY = TARGET_Y - frame.perihelionScreen[1];
       const length = Math.hypot(directionX, directionY) || 1;
       const unitX = directionX / length;
       const unitY = directionY / length;
@@ -485,13 +488,15 @@ export function renderReactionAnimation(frame, progress) {
       "stroke-width": 1.4,
       opacity: (distanceOpacity * 0.8).toFixed(3)
     });
-    line(layer, liX, liY, alphaX, alphaY, {
-      stroke: "#e4b66a",
-      "stroke-width": 2.4,
-      "stroke-linecap": "round",
-      "marker-end": "url(#arrow-amber)",
-      opacity: distanceOpacity.toFixed(3)
-    });
+    if (Math.hypot(alphaX - liX, alphaY - liY) > 1) {
+      line(layer, liX, liY, alphaX, alphaY, {
+        stroke: "#e4b66a",
+        "stroke-width": 2.4,
+        "stroke-linecap": "round",
+        "marker-end": "url(#arrow-amber)",
+        opacity: distanceOpacity.toFixed(3)
+      });
+    }
     line(layer, middleX, middleY, labelX - 4, labelY - 4, {
       stroke: "#e4b66a",
       "stroke-width": 1,
@@ -646,9 +651,7 @@ export function renderReactionDiagram(state, mode = "animation") {
     alphaDistanceFromLi + R_ALPHA * SCALE,
     tritonDistanceFromLi + R_TRITON * SCALE
   );
-  const splitAngle = Math.atan2(TARGET_Y - clusterCenterY, TARGET_X - clusterCenterX);
-  const splitCenters = lithiumClusterCenters(clusterCenterX, clusterCenterY, splitAngle);
-  const tritonMarker = isStatic ? [tritonCenterX, tritonCenterY] : splitCenters.triton;
+  const tritonMarker = [tritonCenterX, tritonCenterY];
 
   circle(transferGeometry, clusterCenterX, clusterCenterY, clusterEnvelopeRadius, {
     fill: "none",
@@ -760,12 +763,14 @@ export function renderReactionDiagram(state, mode = "animation") {
     "text-anchor": "middle"
   });
 
-  line(geometry, insetDiX, insetY + 57, insetDfX, insetY + 57, {
-    stroke: "#e4b66a",
-    "stroke-width": 2.4,
-    "marker-end": "url(#arrow-amber)",
-    opacity: isStatic ? "1" : ".35"
-  });
+  if (Math.abs(insetDfX - insetDiX) > 1) {
+    line(geometry, insetDiX, insetY + 57, insetDfX, insetY + 57, {
+      stroke: "#e4b66a",
+      "stroke-width": 2.4,
+      "marker-end": "url(#arrow-amber)",
+      opacity: isStatic ? "1" : ".35"
+    });
+  }
   line(geometry, insetDiX, insetY + 51, insetDiX, insetY + 63, { stroke: "#e4b66a" });
   text(labels, (insetDiX + insetDfX) / 2, insetY + 73, `d = ${state.d.toFixed(2)} fm`, {
     class: "svg-small",
@@ -790,8 +795,7 @@ export function renderReactionDiagram(state, mode = "animation") {
     outgoingTrack: makeTrack(trimVisibleTrack(outgoingScreen)),
     perihelionScreen,
     outgoingStart,
-    alphaStart: splitCenters.alpha,
-    tritonStart: splitCenters.triton,
+    tritonStart: tritonMarker,
     targetSurface: [targetSurfaceX, targetSurfaceY],
     dValue: state.d,
     insetBand: { startX: insetDiX, endX: insetDfX, y: insetY + 57 },
