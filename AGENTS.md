@@ -61,6 +61,6 @@ npm run deploy:dry
 
 ## 7. 截图产物
 
-- 模型或工具完成截图后，必须立即把图片移动到项目的 `.screenshots/archive/`；不要留在 `/Users/lang`、项目根目录或其他临时位置。
+- 模型或工具完成截图后，必须立即把图片移动到项目的 `.screenshots/archive/`；不要留在用户主目录、项目根目录或其他临时位置。
 - 历史截图归档在 `.screenshots/archive/`，不提交 Git；`.screenshots/` 已在 `.gitignore` 中排除。
 
