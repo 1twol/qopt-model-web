@@ -237,6 +237,9 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   const scaleMode = options.scaleMode === "linear" ? "linear" : "log";
   const showCurves = options.showCurves !== false;
   const grazingTheta = Number.isFinite(options.grazingTheta) ? options.grazingTheta : null;
+  const grazingLabel = typeof options.grazingLabel === "string"
+    ? options.grazingLabel
+    : `θ_grazing = ${Number.isFinite(grazingTheta) ? grazingTheta.toFixed(1) : "--"}°`;
 
   const margin = { top: 20, right: 94, bottom: 52, left: 60 };
   const plotW = Math.max(120, width - margin.left - margin.right);
@@ -293,7 +296,7 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
       ctx.font = "italic 600 12px Georgia, serif";
       ctx.textAlign = gx > plotRect.x + plotRect.w * 0.78 ? "right" : "left";
       ctx.textBaseline = "top";
-      ctx.fillText(`θ_grazing = ${grazingTheta.toFixed(1)}°`, gx + (gx > plotRect.x + plotRect.w * 0.78 ? -6 : 6), plotRect.y + 10);
+      ctx.fillText(grazingLabel, gx + (gx > plotRect.x + plotRect.w * 0.78 ? -6 : 6), plotRect.y + 10);
       ctx.restore();
     }
 
