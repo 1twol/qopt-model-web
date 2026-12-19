@@ -1,4 +1,5 @@
-import { deriveGeometry } from "./physics.js";
+import { bindHeatmap, createSimulationLoop } from "./simulation-ui.js?v=63db71e-3";
+import { deriveGeometry } from "./physics.js?v=63db71e-3";
 import {
   DEFAULT_EX_BIN_WIDTH,
   DEFAULT_TEST_CONFIG,
@@ -7,21 +8,20 @@ import {
   buildExcitationDistribution,
   buildMainShapeDescriptors,
   buildTestMonteCarloCsv,
-  compareTestSamplingMethods,
   computeTestAnalyticCurve,
   createTestSimulationState,
   normalizeExcitationBinWidth,
   normalizeTestConfig,
   runTestSimulationStep,
   summarizeTestSimulation
-} from "./mc-test-engine.js";
-import { exportCanvasPng, renderHeatmapCanvas } from "./mc-charts.js";
+} from "./mc-test-engine.js?v=63db71e-3";
+import { exportCanvasPng, renderHeatmapCanvas } from "./mc-charts.js?v=63db71e-3";
 import {
   renderAngularHistogram,
   renderExcitationHistogram,
   renderMethodComparisonHistogram,
   renderSamplingHistogram
-} from "./mc-test-charts.js";
+} from "./mc-test-charts.js?v=63db71e-3";
 
 const byId = (id) => document.getElementById(id);
 const inputs = {
@@ -38,7 +38,6 @@ const samplingButtons = document.querySelectorAll("[data-test-sampling]");
 const eventButtons = document.querySelectorAll("[data-test-events]");
 const scaleButtons = document.querySelectorAll("[data-test-scale]");
 const heatmapCanvas = byId("test-heatmap");
-const BATCH_SIZE = 10000;
 
 const ui = {
   samplingMode: DEFAULT_TEST_CONFIG.samplingMode,
@@ -47,14 +46,12 @@ const ui = {
   exBinWidth: DEFAULT_EX_BIN_WIDTH,
   showCurves: true,
   paused: false,
-  hoverBin: null
 };
 let simulation = null;
 let curveD0 = [];
 let curveZero = [];
 let grazingTheta = null;
 let lastPlotMetrics = null;
-let animationFrame = null;
 let restartTimer = null;
 let resizeTimer = null;
 
@@ -116,12 +113,12 @@ function updateGrazingReadout(config) {
   const contactTheta = 2 * Math.atan(config.ai / config.grazingB) * 180 / Math.PI;
   byId("test-b-center").textContent = `${config.grazingB.toFixed(2)} fm`;
   setPills(byId("test-grazing-readout"), [
-    `D_i,g = ${config.grazingRadius.toFixed(2)} fm`,
-    `b_g = ${config.grazingB.toFixed(2)} fm`,
-    `θ_contact,cm = ${contactTheta.toFixed(2)}°`,
-    `2a_i = ${(2 * config.ai).toFixed(2)} fm`
+    `擦边距离 ${config.grazingRadius.toFixed(2)} fm`,
+    `擦边参数 ${config.grazingB.toFixed(2)} fm`,
+    `接触角（质心系） ${contactTheta.toFixed(2)}°`,
+    `2aᵢ = ${(2 * config.ai).toFixed(2)} fm`
   ]);
-  byId("test-stage-heading").textContent = `${config.channel.label} · E_lab = ${config.labEnergy.toFixed(2)} MeV`;
+  byId("test-stage-heading").textContent = `${config.channel.label} · ${config.labEnergy.toFixed(2)} MeV`;
   byId("test-flow-sampling").textContent = config.samplingMode === "b"
     ? `b ~ N(${config.grazingB.toFixed(2)}, ${config.bSigma.toFixed(2)}²) fm`
     : `D_i ~ N(${config.diCenter.toFixed(2)}, ${config.diSigma.toFixed(2)}²) fm`;
@@ -135,9 +132,9 @@ function drawHeatmap() {
     curveD0,
     curveZero,
     grazingTheta,
-    grazingLabel: grazingTheta === null ? "擦边参考 α 出射角 θ_α,g(d₀)" : `θ_α,g(d₀) = ${grazingTheta.toFixed(1)}°`,
-    hoverBin: ui.hoverBin
+    grazingLabel: grazingTheta === null ? "擦边参考 α 出射角 α 参考角" : `α 参考角 = ${grazingTheta.toFixed(1)}°`,
   });
+  probe.update();
 }
 
 function renderCharts() {
@@ -239,10 +236,17 @@ function renderAll() {
 }
 
 let comparisonRun = 0;
+let comparisonWorker;
+
+function stopComparison() {
+  comparisonWorker?.terminate();
+  comparisonWorker = null;
+}
 let lastComparison = null;
 
 function invalidateComparison() {
   comparisonRun += 1;
+  stopComparison();
   lastComparison = null;
   const button = byId("test-compare");
   button.disabled = false;
@@ -269,6 +273,7 @@ function renderComparison(comparison) {
   byId("test-compare-direct").textContent = `${finiteText(check.directStat.mean, 3)} ± ${finiteText(check.directStat.std, 3)} fm`;
   byId("test-compare-rejection").textContent = `${finiteText(check.rejectionStat.mean, 3)} ± ${finiteText(check.rejectionStat.std, 3)} fm`;
   byId("test-compare-ks").textContent = `${check.distance.toFixed(5)} / ${check.threshold.toFixed(5)}`;
+  byId("test-compare-results").hidden = false;
   renderMethodComparisonHistogram(
     byId("test-compare-canvas"),
     comparison.direct.rawDBins,
@@ -279,7 +284,6 @@ function renderComparison(comparison) {
       xTicks: [comparison.direct.config.dMean]
     }
   );
-  byId("test-compare-results").hidden = false;
 }
 
 async function runComparison() {
@@ -291,10 +295,13 @@ async function runComparison() {
   status.classList.remove("is-pass", "is-fail");
   status.textContent = "正在分别生成两批独立事件，并计算 d 分布的双样本 KS 距离…";
   byId("test-compare-results").hidden = true;
-  await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
-  if (run !== comparisonRun) return;
   try {
-    const comparison = compareTestSamplingMethods(readConfig());
+    const comparison = await new Promise((resolve, reject) => {
+      comparisonWorker = new Worker(new URL("./comparison-worker.js?v=63db71e-3", import.meta.url), { type: "module" });
+      comparisonWorker.onmessage = event => resolve(event.data);
+      comparisonWorker.onerror = event => reject(new Error(event.message || "浏览器未能启动对照计算"));
+      comparisonWorker.postMessage(readConfig());
+    });
     if (run !== comparisonRun) return;
     renderComparison(comparison);
   } catch (error) {
@@ -303,40 +310,26 @@ async function runComparison() {
     status.textContent = `检验未能完成：${error instanceof Error ? error.message : String(error)}`;
   } finally {
     if (run === comparisonRun) {
+      stopComparison();
       button.disabled = false;
       button.textContent = "重新运行 d 分布对照";
     }
   }
 }
 
-function cancelLoop() {
-  if (animationFrame !== null) cancelAnimationFrame(animationFrame);
-  animationFrame = null;
-}
-
-function tick() {
-  if (!simulation || ui.paused) {
-    animationFrame = null;
-    return;
-  }
-  const { done } = runTestSimulationStep(simulation, BATCH_SIZE);
-  renderAll();
-  if (done) {
-    animationFrame = null;
-    byId("test-pause").disabled = true;
-    byId("test-pause").textContent = "已完成";
-  } else {
-    animationFrame = requestAnimationFrame(tick);
-  }
-}
+const probe = bindHeatmap(heatmapCanvas, byId("test-hover"), () => lastPlotMetrics, () => simulation);
+const loop = createSimulationLoop(
+  size => runTestSimulationStep(simulation, size),
+  renderAll,
+  byId("test-pause")
+);
 
 function startSimulation() {
-  cancelLoop();
+  loop.cancel();
   clearTimeout(restartTimer);
   invalidateComparison();
   ui.paused = false;
-  ui.hoverBin = null;
-  byId("test-hover").textContent = "移动光标查看格点计数";
+  probe.reset();
   simulation = createTestSimulationState(readConfig());
   const { config } = simulation;
   curveD0 = computeTestAnalyticCurve(config, config.dMean);
@@ -344,12 +337,12 @@ function startSimulation() {
   const grazing = deriveGeometry(config.grazingB, config.dMean, config.reaction);
   grazingTheta = grazing.valid ? grazing.thetaLab : null;
   byId("test-legend-d0").textContent = `固定 d = ${config.dMean.toFixed(2)} fm`;
-  byId("test-legend-grazing").textContent = grazingTheta === null ? "擦边参考 α 出射角" : `θ_α,g(d₀) = ${grazingTheta.toFixed(1)}°`;
+  byId("test-legend-grazing").textContent = grazingTheta === null ? "擦边参考 α 出射角" : `α 参考角 = ${grazingTheta.toFixed(1)}°`;
   updateGrazingReadout(config);
   syncControls();
   byId("test-pause").disabled = false;
   byId("test-pause").textContent = "暂停";
-  tick();
+  loop.start();
 }
 
 function scheduleRestart() {
@@ -412,17 +405,17 @@ byId("test-pause").addEventListener("click", () => {
   ui.paused = !ui.paused;
   byId("test-pause").textContent = ui.paused ? "继续" : "暂停";
   updateReadouts();
-  if (ui.paused) cancelLoop(); else tick();
+  if (ui.paused) {
+    loop.cancel();
+    renderCharts();
+  } else loop.start();
 });
 byId("test-toggle-curves").addEventListener("click", () => {
   ui.showCurves = !ui.showCurves;
   syncControls();
   drawHeatmap();
 });
-byId("test-theme").addEventListener("click", () => {
-  const dark = document.body.classList.toggle("is-dark");
-  byId("test-theme").textContent = dark ? "浅色纸面" : "深色模式";
-  byId("test-theme").setAttribute("aria-pressed", String(dark));
+document.addEventListener("themechange", () => {
   renderCharts();
   if (lastComparison) renderComparison(lastComparison);
 });
@@ -454,32 +447,6 @@ byId("test-export-ex-png").addEventListener("click", () => {
 byId("test-export-ex-csv").addEventListener("click", downloadExcitationCsv);
 byId("test-compare").addEventListener("click", runComparison);
 
-heatmapCanvas.addEventListener("mousemove", (event) => {
-  if (!simulation || !lastPlotMetrics) return;
-  const { plotRect, grid } = lastPlotMetrics;
-  const rect = heatmapCanvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-  if (x < plotRect.x || x > plotRect.x + plotRect.w || y < plotRect.y || y > plotRect.y + plotRect.h) {
-    ui.hoverBin = null;
-    byId("test-hover").textContent = "移动光标查看格点计数";
-    drawHeatmap();
-    return;
-  }
-  const thetaIndex = Math.min(grid.nThetaBins - 1, Math.max(0, Math.floor((x - plotRect.x) / plotRect.w * grid.nThetaBins)));
-  const energyIndex = Math.min(grid.nEnergyBins - 1, Math.max(0, Math.floor((plotRect.y + plotRect.h - y) / plotRect.h * grid.nEnergyBins)));
-  const count = simulation.h2d[energyIndex * grid.nThetaBins + thetaIndex];
-  const theta = grid.thetaMin + (thetaIndex + 0.5) * grid.thetaStep;
-  const energy = grid.energyMin + (energyIndex + 0.5) * grid.energyStep;
-  ui.hoverBin = { thIdx: thetaIndex, eIdx: energyIndex };
-  byId("test-hover").textContent = `θ = ${theta.toFixed(1)}° · Eα = ${energy.toFixed(1)} MeV · 计数 ${formatNumber(count)}`;
-  drawHeatmap();
-});
-heatmapCanvas.addEventListener("mouseleave", () => {
-  ui.hoverBin = null;
-  byId("test-hover").textContent = "移动光标查看格点计数";
-  drawHeatmap();
-});
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {

@@ -8,75 +8,89 @@
   <title>反冲距离 · Qopt Model</title>
   <meta name="description" content="用可交互的库仑轨道图理解重离子转移反应中的碰撞参数 b 与反冲距离 d。">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles/main.css?v=20261127a">
-  <script type="module" src="/scripts/app.js?v=20261127a"></script>
+  <script src="/scripts/theme.js?v=63db71e-3"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=63db71e-3">
+  <script type="module" src="/scripts/app.js?v=63db71e-3"></script>
 </head>
 <body>
   <header class="site-header">
     <a class="wordmark" href="/" aria-label="Qopt Model 首页">
-      <span class="wordmark-mark" aria-hidden="true">Q</span>
-      <span>Qopt Model<span class="wordmark-sub">物理图解 · 01</span></span>
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a class="site-nav-link is-active" href="/" aria-current="page">01 · 转移几何图解</a>
-      <a class="site-nav-link" href="/mc/">02 · 蒙卡模拟</a>
-      <a class="site-nav-link" href="/mc-test/">03 · 新蒙卡模拟测试</a>
+      <a class="site-nav-link is-active" href="/" aria-current="page">转移图解</a>
+      <a class="site-nav-link" href="/mc/">蒙特卡洛模拟</a>
+      <a class="site-nav-link" href="/mc-test/">实验对照</a>
     </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
   </header>
 
   <main class="page">
     <section class="intro" aria-labelledby="page-title">
-      <p class="eyebrow">转移反应图解</p>
       <h1 id="page-title">反冲距离 <span class="title-symbol">d</span></h1>
-      <p class="intro-copy">转移前后，⁷Li 和 α 的质心位置不一样。<br class="desktop-break">这个位移决定出射 α 的能量和角度。</p>
+      <p class="intro-copy">转移瞬间，沿两核中心连线从 ⁷Li 质心到 α 质心的位移就是反冲距离。<br>向外为正，向内为负。</p>
     </section>
 
     <section class="hero-figure" aria-labelledby="figure-title">
       <div class="figure-heading">
         <div>
-          <p class="figure-index">图 01 / 转移几何</p>
-          <h2 id="figure-title">转移前后，最近点怎么变</h2>
+          <h2 id="figure-title">⁷Li + ²⁰⁹Bi → α + ²¹²Po*</h2>
         </div>
         <div class="figure-actions">
           <div class="diagram-mode-switch" role="group" aria-label="图示模式">
             <button class="diagram-mode" type="button" data-diagram-mode="static" aria-pressed="false">静态</button>
             <button class="diagram-mode is-selected" type="button" data-diagram-mode="animation" aria-pressed="true">动画</button>
           </div>
-          <span class="model-badge">库仑轨道 · 示意模型</span>
-          <button class="animation-toggle" id="animation-toggle" type="button" aria-label="暂停动画">
-            <span class="animation-toggle-icon" aria-hidden="true">❚❚</span>
-            <span class="animation-toggle-label">暂停</span>
-          </button>
+          <span class="model-badge">40.02 MeV</span>
+          <button class="zoom-toggle" aria-pressed="false" type="button">放大</button>
         </div>
       </div>
 
       <div class="figure-layout">
         <div class="diagram-column">
+          <div class="playback">
+            <button class="animation-toggle" id="animation-toggle" type="button" aria-label="暂停动画">
+              <span class="animation-toggle-icon" aria-hidden="true">❚❚</span>
+              <span class="animation-toggle-label">暂停</span>
+            </button>
+            <input id="timeline" type="range" min="0" max="1000" value="40" aria-label="动画进度">
+            <button class="jump-transfer" type="button">转移瞬间</button>
+            <select id="speed" aria-label="播放速度">
+              <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option>
+            </select>
+          </div>
           <div class="diagram-frame">
             <svg id="reaction-diagram" class="reaction-diagram" viewBox="0 0 1100 760" role="img" aria-labelledby="diagram-title diagram-description">
               <title id="diagram-title">7Li 与 209Bi 的库仑轨道和反冲距离</title>
               <desc id="diagram-description">动画模式中，左侧的 7Li 弹核初始显示为一个核，沿双曲线接近右侧的 209Bi；在最近点附近按反冲距离 d 直接分裂到对应的 C(alpha) 与 C(t) 位置（d 为正时 alpha 在外、t 靠靶；d 为负时 alpha 靠靶、t 在外），外包络圈表示它们来自同一个核。静态模式保留完整的 alpha+t 团簇与转移几何总览。碰撞参数 b 标在左上方，入射最近距离 Di 与出射最近距离 Df 标在中心连线上，二者之差为 d。</desc>
               <defs>
                 <marker id="arrow-amber" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#e4b66a"/>
+                  <path class="marker-amber" d="M 0 0 L 8 4 L 0 8 Z"/>
                 </marker>
                 <marker id="arrow-muted" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#7f96a4"/>
+                  <path class="marker-muted" d="M 0 0 L 8 4 L 0 8 Z"/>
                 </marker>
                 <marker id="arrow-cyan" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
-                  <path d="M 0 0 L 8 4 L 0 8 Z" fill="#7bc4d5"/>
+                  <path class="marker-cyan" d="M 0 0 L 8 4 L 0 8 Z"/>
                 </marker>
                 <pattern id="distance-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <line x1="0" y1="0" x2="0" y2="5" stroke="#e4b66a" stroke-opacity=".18" stroke-width="1"/>
+                  <line class="hatch-amber" x1="0" y1="0" x2="0" y2="5" stroke-opacity=".18" stroke-width="1"/>
                 </pattern>
               </defs>
-              <g id="diagram-geometry"></g>
-              <g id="diagram-animation" aria-hidden="true"></g>
-              <g id="diagram-labels"></g>
+              <svg id="orbit-view" width="1100" height="480" overflow="hidden">
+                <g id="diagram-geometry"></g>
+                <g id="diagram-animation" aria-hidden="true"></g>
+                <g id="diagram-labels"></g>
+              </svg>
+              <g id="diagram-inset"></g>
             </svg>
           </div>
-          <p class="diagram-scroll-hint">左右滑动查看完整轨道与接触区放大图</p>
-          <p class="figure-caption"><span class="caption-dot" aria-hidden="true"></span>在最近点附近，t 被 <span class="isotope-inline">²⁰⁹Bi</span> 俘获，α 继续前进。蓝色点是 C(α)；<strong>d</strong> 是 C(⁷Li) 与 C(α) 的径向距离。动画模式下时间非真实比例；静态图保留完整转移几何。转移均为固定示意，不表示当前 <i>b</i> 下的转移概率。</p>
+          <p class="figure-caption"><span class="caption-dot" aria-hidden="true"></span>⁷Li 到达最近点时，²⁰⁹Bi 俘获氚核 t，α 沿蓝色轨道离开。动画仅示意反应顺序。</p>
         </div>
 
         <aside class="control-panel" aria-label="轨道参数控制与实时读数">
@@ -84,7 +98,7 @@
             <span class="control-icon" aria-hidden="true">↔</span>
             <div>
               <h3>调整参数</h3>
-              <p>拖动滑块，看轨道和读数怎么变。</p>
+              <p>距离单位为飞米（fm）。</p>
             </div>
           </div>
 
@@ -95,7 +109,7 @@
             </div>
             <input id="impact-parameter" type="range" min="-18" max="18" value="8" step="0.1" autocomplete="off" aria-describedby="b-help">
             <div class="range-labels"><span>−18</span><span>0</span><span>+18 fm</span></div>
-            <p id="b-help" class="parameter-help">入射渐近线到靶核中心的垂直距离</p>
+            <p id="b-help" class="parameter-help">绝对值为入射渐近线到靶心的距离</p>
           </div>
 
           <div class="parameter">
@@ -105,7 +119,7 @@
             </div>
             <input id="recoil-distance" type="range" min="-3" max="3" value="1.2" step="0.1" autocomplete="off" aria-describedby="d-help">
             <div class="range-labels"><span>−3</span><span>0</span><span>+3 fm</span></div>
-            <p id="d-help" class="parameter-help">C(⁷Li) 到 C(α) 的径向距离（可为负）</p>
+            <p id="d-help" class="parameter-help">从 ⁷Li 质心到 α 质心的径向位移</p>
           </div>
 
           <div class="readouts" aria-live="polite" aria-label="当前几何与能量读数">
@@ -114,7 +128,7 @@
             <div class="readout-row"><span>最佳反应能 <i>Q</i><sub>opt</sub></span><strong id="q-value">—</strong></div>
             <div class="readout-row"><span>出射 α 动能 <i>E</i><sub>α</sub></span><strong id="alpha-energy-value">—</strong></div>
           </div>
-          <p class="panel-footnote">模型示例：⁷Li + ²⁰⁹Bi，E<sub>lab</sub> = 40.02 MeV。<br>读数为模型输出，不是实验测量值。</p>
+          <p class="panel-footnote">入射束流能量为 40.02 MeV。以上读数由半经典模型计算。</p>
           <button class="reset-button" id="reset-parameters" type="button">恢复示例参数 <span aria-hidden="true">↺</span></button>
         </aside>
       </div>
@@ -136,13 +150,13 @@
       <div class="symbol-heading">
         <span class="section-number">读图</span>
         <h2 id="symbol-title">符号说明</h2>
-        <p>图里出现的量都在这里。</p>
+        <p>下标 i 和 f 分别表示转移前和转移后。</p>
       </div>
       <dl class="symbol-grid">
         <div><dt><i>b</i></dt><dd>入射渐近线到靶核中心的垂直距离；正负表示从哪一侧掠过。</dd></div>
         <div><dt><i>D</i><sub>i</sub></dt><dd>入射道最近距离：靶核中心到 C(⁷Li)。</dd></div>
         <div><dt><i>D</i><sub>f</sub></dt><dd>出射道最近距离：靶核中心到 C(α)。</dd></div>
-        <div><dt><i>d</i></dt><dd>C(⁷Li) 到 C(α) 的径向距离，<i>d</i> = <i>D</i><sub>f</sub> − <i>D</i><sub>i</sub>，可为负。</dd></div>
+        <div><dt><i>d</i></dt><dd>C(⁷Li) 到 C(α) 的径向位移，<i>d</i> = <i>D</i><sub>f</sub> − <i>D</i><sub>i</sub>，可为负。</dd></div>
         <div><dt>C(⁷Li), C(α), C(t)</dt><dd>分别为入射 ⁷Li、出射 α 和 t 的质心。</dd></div>
         <div><dt><i>Q</i><sub>opt</sub></dt><dd>Schiffer 近似下的最佳反应能。</dd></div>
         <div><dt><i>E</i><sub>α</sub></dt><dd>实验室系出射 α 的动能。</dd></div>
@@ -153,21 +167,21 @@
     <section class="explanation" aria-label="反冲距离的物理意义">
       <article class="explanation-item definition-item">
         <span class="section-number">01 / 定义</span>
-        <h2>d 是 C(⁷Li) 到 C(α)<br>的径向距离</h2>
+        <h2>反冲距离与质心位置</h2>
         <div class="distance-compare" aria-label="入射和出射最近距离的比较示意图">
           <p class="distance-compare-title">从靶核中心量起</p>
           <div class="distance-compare-row">
             <span class="distance-who">C(⁷Li)</span>
-            <span class="distance-bar distance-bar-in"><i>D</i><sub>i</sub><b></b></span>
+            <span class="distance-bar distance-bar-in"><span><i>D</i><sub>i</sub></span><b></b></span>
           </div>
           <div class="distance-compare-row">
             <span class="distance-who">C(α)</span>
-            <span class="distance-bar distance-bar-out"><i>D</i><sub>f</sub><b></b></span>
+            <span class="distance-bar distance-bar-out"><span><i>D</i><sub>f</sub></span><b></b></span>
           </div>
-          <div class="distance-compare-diff"><i>d</i> = <i>D</i><sub>f</sub> − <i>D</i><sub>i</sub><span>条形只作相对比较</span></div>
+          <div class="distance-compare-diff"><i>d</i> = <i>D</i><sub>f</sub> − <i>D</i><sub>i</sub><span id="distance-difference"></span></div>
         </div>
         <p>入射 ⁷Li 和出射 α 各自有一条库仑轨道；<strong>D<sub>i</sub></strong>、<strong>D<sub>f</sub></strong> 是靶核中心到对应质心的最近距离。</p>
-        <p><strong>d = D<sub>f</sub> − D<sub>i</sub></strong>，沿靶核—弹核中心连线。α/t 在图中重叠，表示它们组成 ⁷Li。</p>
+        <p><strong>d = D<sub>f</sub> − D<sub>i</sub></strong>，沿靶核—弹核中心连线。⁷Li 的质心由 α 和 t 的质量与位置共同决定。</p>
         <div class="cm-balance">
           <span class="cm-equation"><i>m</i><sub>Li</sub> C(⁷Li) = <i>m</i><sub>α</sub> C(α) + <i>m</i><sub>t</sub> C(t)</span>
           <span class="cm-equation"><i>C</i>(t) − <i>C</i>(⁷Li) = −(<i>m</i><sub>α</sub>/<i>m</i><sub>t</sub>) [C(α) − C(⁷Li)]</span>
@@ -178,15 +192,15 @@
 
       <article class="explanation-item importance-item">
         <span class="section-number">02 / 影响</span>
-        <h2>d 改变 D<sub>f</sub>，<br>Q<sub>opt</sub> 跟着变</h2>
+        <h2>反冲距离对出射能量的影响</h2>
         <div class="energy-equation">
           <span class="equation-title">Schiffer 近似：转移点局域动能不变</span>
           <span class="equation"><i>Q</i><sub>opt</sub> = <i>K</i><sub>f</sub>/<i>D</i><sub>f</sub> − <i>K</i><sub>i</sub>/<i>D</i><sub>i</sub></span>
           <span class="equation-note">K<sub>i</sub> = e² Z<sub>7Li</sub>Z<sub>Bi</sub>，K<sub>f</sub> = e² Z<sub>α</sub>Z<sub>Po</sub></span>
         </div>
-        <p class="assumption-note"><strong>前提：</strong><i>T</i><sub>i</sub> = <i>E</i><sub>i</sub> − <i>K</i><sub>i</sub>/<i>D</i><sub>i</sub>，<i>T</i><sub>f</sub> = <i>E</i><sub>f</sub> − <i>K</i><sub>f</sub>/<i>D</i><sub>f</sub>，并令 <i>T</i><sub>f</sub> = <i>T</i><sub>i</sub>。这是最佳匹配条件，不是每个事件的精确能量账本。</p>
+        <p class="assumption-note"><strong>前提：</strong><i>T</i><sub>i</sub> = <i>E</i><sub>i</sub> − <i>K</i><sub>i</sub>/<i>D</i><sub>i</sub>，<i>T</i><sub>f</sub> = <i>E</i><sub>f</sub> − <i>K</i><sub>f</sub>/<i>D</i><sub>f</sub>，并令 <i>T</i><sub>f</sub> = <i>T</i><sub>i</sub>。这是 Schiffer 近似下的最佳匹配条件。</p>
         <p><span class="text-accent">d 增大 → D<sub>f</sub> 增大 → 库仑排斥项 K<sub>f</sub>/D<sub>f</sub> 减小。</span></p>
-        <p>固定 b 时 D<sub>i</sub> 不变；d 增大只把 D<sub>f</sub> 拉大。本反应 K<sub>f</sub>/K<sub>i</sub> ≈ 0.68，因此 Q<sub>opt</sub> 更负，出射 α 能量降低，剩余核激发能升高。</p>
+        <p>固定 b 时，随 d 增大，Q<sub>opt</sub> 减小，出射 α 能量降低，剩余核激发能升高。</p>
         <div class="comparison-strip">
           <span>基准 d = 0</span>
           <strong id="comparison-zero">—</strong>
@@ -204,19 +218,17 @@
           <span class="section-number">03 / 碰撞参数 b</span>
           <h2 id="impact-title">b 决定最近距离 D<sub>i</sub></h2>
         </div>
-        <p>b 是入射轨迹到靶核中心的垂直距离。<br>给定 b，就有一个 D<sub>i</sub>。</p>
+        <p>|b| 是靶核中心到入射渐近线的垂直距离。</p>
       </div>
 
       <div class="impact-chart-layout">
         <div class="impact-chart-copy">
-          <p>库仑轨道里，b 和 D<sub>i</sub> 一一对应：</p>
+          <p>在库仑轨道上，最近距离取决于 |b|。</p>
           <div class="impact-formula"><i>D</i><sub>i</sub>(b) = <i>a</i><sub>i</sub> + √(<i>a</i><sub>i</sub><sup>2</sup> + <i>b</i><sup>2</sup>)</div>
-          <p>模型先取 b，再换算成 D<sub>i</sub>；转移窗和 Q<sub>opt</sub> 都从 D<sub>i</sub> 读。</p>
-          <p>从曲线看：</p>
           <ol class="impact-list">
             <li><strong>b = 0</strong> 对心碰撞，D<sub>i</sub> 最小。</li>
             <li><strong>|b| 增大</strong>，D<sub>i</sub> 单调增大，核间波函数重叠与转移概率通常下降。</li>
-            <li><strong>±b</strong> 只是左右镜像；模型中实际进入 Q<sub>opt</sub> 和转移窗的是 D<sub>i</sub>。</li>
+            <li><strong>±b</strong> 对应的轨道上下对称，最近距离相同。</li>
           </ol>
           <div class="impact-presets" aria-label="选择 b 的示例值">
             <button type="button" data-impact="-10">b = −10</button>
@@ -238,7 +250,7 @@
         <h2 id="scope-title">适用范围</h2>
       </div>
       <div class="scope-content">
-        <p>本页用<strong>纯库仑半经典模型</strong>。核半径采用电荷半径参考值：⁷Li 2.39 fm、α 1.6785 fm、t 1.7591 fm、²⁰⁹Bi 5.51 fm。动画模式中 ⁷Li 初始为单核，到转移点按当前 d 的正负与质心关系直接分裂到 C(α)（出射轨道起点）与 C(t) 位置；静态图保留完整团簇与转移几何总览。</p>
+        <p>本页用<strong>纯库仑半经典模型</strong>。核半径采用电荷半径参考值：⁷Li 2.39 fm、α 1.6785 fm、t 1.7591 fm、²⁰⁹Bi 5.51 fm。入射和出射轨道用库仑力计算，动画时间不按实际比例。</p>
         <p>d 与 Q<sub>opt</sub> 是模型量；图中 d=1.2 fm 为演示值。</p>
       </div>
     </section>
@@ -262,7 +274,6 @@
           <p>低能重离子转移的运动学匹配与反冲修正理论基础。</p>
         </li>
       </ol>
-      <p class="reference-note">本页为独立实现的原创图解，不复制既有网页的代码或图形。默认读数取 E<sub>lab</sub> = 40.02 MeV 的模型示例。</p>
     </details>
   </main>
 

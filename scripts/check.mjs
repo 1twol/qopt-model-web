@@ -31,7 +31,15 @@ async function readProjectFile(relativePath) {
   return readFile(path.join(projectRoot, relativePath), "utf8");
 }
 
+const EXTRA_MODULES = [
+  "theme", "simulation-ui", "mc-test-app", "mc-test-charts", "mc-test-engine", "comparison-worker"
+].map(name => `public/scripts/${name}.js`);
+const EXTRA_RESOURCES = [...EXTRA_MODULES, "public/styles/mc-test.css"];
+const FIGURES = ["fig1b", "fig1d", "fig2"].map(name => `public/assets/prl-2019-${name}.png`);
 const REQUIRED_FILES = [
+  ...EXTRA_RESOURCES,
+  ...FIGURES,
+  "public/mc-test/index.html",
   ".editorconfig",
   ".github/workflows/ci.yml",
   ".gitignore",
@@ -62,7 +70,7 @@ const REQUIRED_FILES = [
   "scripts/serve.mjs"
 ];
 
-const HTML_PAGES = ["public/index.html", "public/mc/index.html", "public/404.html"];
+const HTML_PAGES = ["public/index.html", "public/mc/index.html", "public/mc-test/index.html", "public/404.html"];
 
 await check("必需文件存在且非空", async () => {
   for (const relativePath of REQUIRED_FILES) {
@@ -230,6 +238,30 @@ await check("反应道与纯蒙卡抽样统计", async () => {
   return `8 反应道 · ⟨b⟩_eff(gaus/semi)=${sumGaus.b.mean.toFixed(2)}/${sumSemi.b.mean.toFixed(2)} fm · θ_gr=${grazing.thetaLab.toFixed(1)}°`;
 });
 
+await check("模拟分批计算一致性", async () => {
+  const main = await import("../public/scripts/mc-engine.js");
+  const comparison = await import("../public/scripts/mc-test-engine.js");
+  for (const [create, step, run, options] of [
+    [main.createSimulationState, main.runSimulationStep, main.runMonteCarloSync, { pTrMode: "semiclassical" }],
+    ...["b", "di"].map(samplingMode => [
+      comparison.createTestSimulationState, comparison.runTestSimulationStep,
+      comparison.runTestMonteCarloSync, { samplingMode }
+    ])
+  ]) {
+    const config = { ...options, totalEvents: 20000, seed: 1234 };
+    const expected = run(config);
+    const batched = create(config);
+    while (batched.processed < batched.config.totalEvents) {
+      const before = batched.processed;
+      step(batched, 1500);
+      assert(batched.processed > before, "分批计算未推进");
+    }
+    assert(batched.validCount + batched.rejectedCount === batched.processed, "事件统计不完整");
+    assert(batched.h2d.every((count, index) => count === expected.h2d[index]), "分批计算改变了能角分布");
+  }
+  return "擦边加权、b 抽样、最近距离抽样";
+});
+
 await check("HTML 基本结构", async () => {
   for (const page of HTML_PAGES) {
     const html = await readProjectFile(page);
@@ -247,9 +279,8 @@ await check("HTML 基本结构", async () => {
 
 await check("无外部运行时资源", async () => {
   const files = [
-    "public/index.html",
-    "public/mc/index.html",
-    "public/404.html",
+    ...HTML_PAGES,
+    ...EXTRA_RESOURCES,
     "public/styles/main.css",
     "public/scripts/app.js",
     "public/scripts/mc-app.js",
@@ -320,6 +351,7 @@ await check("无旧页面复制", async () => {
   const forbidden = ["Qopt_d_model", "Qopt_monte_carlo", "Breakup_model", "Qopt_model.html"];
   const files = [
     ...HTML_PAGES,
+    ...EXTRA_RESOURCES,
     "public/styles/main.css",
     "public/scripts/app.js",
     "public/scripts/mc-app.js",
@@ -368,6 +400,7 @@ await check("无密钥特征", async () => {
     "docs/TESTING.md",
     ...HTML_PAGES,
     "public/_headers",
+    ...EXTRA_RESOURCES,
     "public/styles/main.css",
     "public/scripts/app.js",
     "public/scripts/diagram.js",
@@ -411,7 +444,11 @@ await check("本地 HTTP 冒烟", async () => {
 
   const cases = [
     { path: "/", status: 200, type: "text/html", includes: "Qopt Model" },
-    { path: "/mc/", status: 200, type: "text/html", includes: "相空间分布" },
+    { path: "/mc/", status: 200, type: "text/html", includes: "出射能量与角度分布" },
+    { path: "/mc-test/", status: 200, type: "text/html", includes: "擦边转移与实验对照" },
+    ...EXTRA_MODULES.map(file => ({ path: file.slice(6), status: 200, type: "text/javascript" })),
+    ...FIGURES.map(file => ({ path: file.slice(6), status: 200, type: "image/png" })),
+    { path: "/styles/mc-test.css", status: 200, type: "text/css" },
     { path: "/404.html", status: 200, type: "text/html", includes: "404" },
     { path: "/styles/main.css", status: 200, type: "text/css" },
     { path: "/scripts/app.js", status: 200, type: "text/javascript" },
@@ -427,7 +464,9 @@ await check("本地 HTTP 冒烟", async () => {
 
   try {
     for (const testCase of cases) {
-      const response = await fetch(base + testCase.path);
+      const response = await fetch(base + testCase.path).catch(error => {
+        throw new Error(`${testCase.path}: ${error.cause?.message ?? error.message}`);
+      });
       assert(
         response.status === testCase.status,
         `${testCase.path}: 期望 ${testCase.status}，实际 ${response.status}`
@@ -444,6 +483,9 @@ await check("本地 HTTP 冒烟", async () => {
       if (testCase.includes) {
         const body = await response.text();
         assert(body.includes(testCase.includes), `${testCase.path}: 响应缺少 ${testCase.includes}`);
+      } else {
+        const body = await response.arrayBuffer();
+        if (testCase.status === 200) assert(body.byteLength > 0, `${testCase.path}: 响应为空`);
       }
     }
   } finally {

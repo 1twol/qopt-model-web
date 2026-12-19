@@ -1,4 +1,5 @@
-import { REACTION_CHANNELS, getReactionChannel } from "./physics.js?v=20261127a";
+import { bindHeatmap, createSimulationLoop } from "./simulation-ui.js?v=63db71e-3";
+import { REACTION_CHANNELS, getReactionChannel } from "./physics.js?v=63db71e-3";
 import {
   DEFAULT_MC_CONFIG,
   buildMonteCarloCsv,
@@ -7,8 +8,8 @@ import {
   createSimulationState,
   runSimulationStep,
   summarizeSimulation
-} from "./mc-engine.js?v=20261127a";
-import { exportCanvasPng, renderHeatmapCanvas, renderHistogramCanvas } from "./mc-charts.js?v=20261127a";
+} from "./mc-engine.js?v=63db71e-3";
+import { exportCanvasPng, renderHeatmapCanvas, renderHistogramCanvas } from "./mc-charts.js?v=63db71e-3";
 
 const channelSelect = document.querySelector("#mc-channel");
 const channelMeta = document.querySelector("#mc-channel-meta");
@@ -40,7 +41,6 @@ const allUniformButton = document.querySelector("#mc-all-uniform");
 const runButton = document.querySelector("#mc-run");
 const pauseButton = document.querySelector("#mc-pause");
 const toggleCurvesButton = document.querySelector("#mc-toggle-curves");
-const themeToggleButton = document.querySelector("#mc-theme-toggle");
 const exportPngButton = document.querySelector("#mc-export-png");
 const exportCsvButton = document.querySelector("#mc-export-csv");
 
@@ -80,7 +80,6 @@ const histQoptCanvas = document.querySelector("#mc-hist-qopt");
 const histBCanvas = document.querySelector("#mc-hist-b");
 const histDCanvas = document.querySelector("#mc-hist-d");
 
-const BATCH_SIZE = 12000;
 
 const uiState = {
   channelId: DEFAULT_MC_CONFIG.channelId,
@@ -92,7 +91,6 @@ const uiState = {
   scaleMode: "log",
   showCurves: true,
   paused: false,
-  hoverBin: null
 };
 
 let simState = null;
@@ -101,7 +99,6 @@ let curveZero = [];
 let grazingTheta = null;
 let grazingBg = null;
 let lastPlotMetrics = null;
-let rafId = null;
 let debounceTimer = null;
 
 function formatNumber(n) {
@@ -145,7 +142,7 @@ function renderChannelMetadata(channel, labEnergy) {
       return pill;
     })
   );
-  stageHeading.textContent = `${channel.label} · E_lab = ${labEnergy.toFixed(2)} MeV`;
+  stageHeading.textContent = `${channel.label} · ${labEnergy.toFixed(2)} MeV`;
   flowChannel.textContent = `当前：${channel.label}`;
 }
 
@@ -205,7 +202,7 @@ function syncControlsUi() {
   ptrGaussianFields.classList.toggle("mc-hidden", uiState.pTrMode !== "gaussian");
   ptrSemiFields.classList.toggle("mc-hidden", uiState.pTrMode !== "semiclassical");
 
-  const bDesc = uiState.bSampling === "geometric" ? "b: 2π|b| 几何截面" : "b: 均匀 [0, b_max]";
+  const bDesc = uiState.bSampling === "geometric" ? "b: 面积抽样 2π|b|" : "b: 均匀 [0, b_max]";
   const dDesc = uiState.dSampling === "gaussian" ? "d: 高斯" : "d: 均匀区间";
   flowSampling.textContent = `${bDesc} · ${dDesc}`;
   if (uiState.pTrMode === "gaussian") {
@@ -213,7 +210,7 @@ function syncControlsUi() {
   } else if (uiState.pTrMode === "semiclassical") {
     flowWeight.textContent = "权重 w = P_surv(D_i)·exp[-2κ(D_i - R_g)+]";
   } else {
-    flowWeight.textContent = "权重 w = 1 · 纯几何基线";
+    flowWeight.textContent = "每个事件权重为 1";
   }
 }
 
@@ -225,8 +222,8 @@ function drawMainHeatmap() {
     grazingTheta,
     curveD0,
     curveZero,
-    hoverBin: uiState.hoverBin
   });
+  probe.update();
 }
 
 function renderAllCharts() {
@@ -244,7 +241,7 @@ function renderAllCharts() {
     min: grid.thetaMin,
     max: grid.thetaMax,
     color: cyan,
-    xLabel: `出射角 θ_lab (deg) · ${config.channel.ejectile}`,
+    xLabel: `实验室出射角 θ (°) · ${config.channel.ejectile}`,
     referenceValue: summary.thetaLab.mean,
     referenceLabel: Number.isFinite(summary.thetaLab.mean) ? `⟨θ⟩ ${summary.thetaLab.mean.toFixed(1)}°` : ""
   });
@@ -262,14 +259,14 @@ function renderAllCharts() {
     min: grid.qMin,
     max: grid.qMax,
     color: cyan,
-    xLabel: "最佳反应能 Q_opt (MeV)",
+    xLabel: "最佳反应能 Qₒₚₜ (MeV)",
     referenceValue: 0,
-    referenceLabel: "Q_opt = 0"
+    referenceLabel: "Qₒₚₜ = 0"
   });
 
   const expectedBRatio = config.bSampling === "geometric" ? 2 / 3 : 0.5;
   if (config.pTrMode === "none") {
-    histBTitle.textContent = "碰撞参数输入分布 b";
+    histBTitle.textContent = "碰撞参数 b 的分布";
     renderHistogramCanvas(histBCanvas, simState.bBins, {
       min: grid.bMin,
       max: grid.bMax,
@@ -319,20 +316,19 @@ function updateReadouts() {
   }
 
   statEvents.textContent = `${formatNumber(summary.validCount)} / ${formatNumber(summary.rejectedCount)}`;
-  statEventsSub.textContent = `有效率 ${(summary.validFraction * 100).toFixed(2)}% · 仅 math 剔除`;
+  statEventsSub.textContent = `有效率 ${(summary.validFraction * 100).toFixed(2)}%`;
   flowRejected.textContent = `当前剔除：${formatNumber(summary.rejectedCount)}`;
 
-  const bRatio = Number.isFinite(summary.b.mean) && config.bMax > 0 ? summary.b.mean / config.bMax : NaN;
   if (config.pTrMode === "none") {
     statB.textContent = Number.isFinite(summary.b.mean)
-      ? `${summary.b.mean.toFixed(2)} fm (${bRatio.toFixed(3)} b_max)`
+      ? `${summary.b.mean.toFixed(2)} fm`
       : "--";
     statBSub.textContent = config.bSampling === "geometric"
-      ? "2π|b| 理论期望 0.667 b_max"
-      : "均匀 b 理论期望 0.500 b_max";
+      ? "面积抽样期望为上限的 2/3"
+      : "均匀抽样期望为上限的 1/2";
   } else {
     statB.textContent = Number.isFinite(summary.b.mean)
-      ? `⟨b⟩_eff = ${summary.b.mean.toFixed(2)} fm`
+      ? `加权 ${summary.b.mean.toFixed(2)} fm`
       : "--";
     statBSub.textContent = `有效权重比 Σw/N = ${(summary.meanWeight * 100).toFixed(2)}%${grazingBg !== null ? ` · b_g = ${grazingBg.toFixed(2)} fm` : ""}`;
   }
@@ -352,50 +348,35 @@ function updateReadouts() {
   metaD.textContent = Number.isFinite(summary.d.mean) ? `⟨d⟩ = ${summary.d.mean.toFixed(2)} ± ${summary.d.std.toFixed(2)} fm` : "--";
 }
 
-function cancelLoop() {
-  if (rafId !== null) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
-  }
-}
-
-function tickSimulation() {
-  if (!simState || uiState.paused) {
-    rafId = null;
-    return;
-  }
-  const { done } = runSimulationStep(simState, BATCH_SIZE);
-  updateReadouts();
-  renderAllCharts();
-
-  if (done) {
-    rafId = null;
-    pauseButton.disabled = true;
-    pauseButton.textContent = "已完成";
-  } else {
-    rafId = requestAnimationFrame(tickSimulation);
-  }
-}
+const probe = bindHeatmap(heatmapCanvas, hoverReadout, () => lastPlotMetrics, () => simState);
+const loop = createSimulationLoop(
+  size => runSimulationStep(simState, size),
+  () => {
+    updateReadouts();
+    renderAllCharts();
+  },
+  pauseButton
+);
 
 function startSimulation() {
-  cancelLoop();
+  loop.cancel();
+  clearTimeout(debounceTimer);
   uiState.paused = false;
-  uiState.hoverBin = null;
-  hoverReadout.textContent = "移动光标到热力图上方查看 (θ_lab, E_ej) 计数";
+  probe.reset();
 
   const rawConfig = readFormConfig();
   simState = createSimulationState(rawConfig);
   const { config } = simState;
   const refD = config.dSampling === "gaussian" ? config.dMean : 0.5 * (config.dMin + config.dMax);
-  legendD0.textContent = `固定 d = ${refD.toFixed(2)} fm 解析线`;
+  legendD0.textContent = `固定 d = ${refD.toFixed(2)} fm 参考线`;
   curveD0 = computeAnalyticCurve(config, refD);
   curveZero = computeAnalyticCurve(config, 0);
   const grazing = computeGrazingTheta(config, 0, config.grazingR0);
   grazingTheta = grazing ? grazing.thetaLab : null;
   grazingBg = grazing ? grazing.bg : null;
   legendGrazing.textContent = grazingTheta !== null
-    ? `θ_grazing = ${grazingTheta.toFixed(1)}° 擦边角参考`
-    : "θ_grazing 擦边角参考";
+    ? `擦边角 = ${grazingTheta.toFixed(1)}°`
+    : "无实数擦边角";
   const grazingPills = [
     `R_g = ${config.grazingRadius.toFixed(2)} fm`,
     grazingBg !== null ? `b_g = ${grazingBg.toFixed(2)} fm` : "b_g 无实根 (D_min ≥ R_g)",
@@ -415,7 +396,7 @@ function startSimulation() {
 
   pauseButton.disabled = false;
   pauseButton.textContent = "暂停";
-  tickSimulation();
+  loop.start();
 }
 
 function scheduleRestart() {
@@ -488,9 +469,10 @@ pauseButton.addEventListener("click", () => {
   pauseButton.textContent = uiState.paused ? "继续" : "暂停";
   updateReadouts();
   if (!uiState.paused) {
-    tickSimulation();
+    loop.start();
   } else {
-    cancelLoop();
+    loop.cancel();
+    renderAllCharts();
   }
 });
 
@@ -508,47 +490,10 @@ toggleCurvesButton.addEventListener("click", () => {
   renderAllCharts();
 });
 
-themeToggleButton.addEventListener("click", () => {
-  const isDark = document.body.classList.toggle("is-dark");
-  themeToggleButton.textContent = isDark ? "浅色纸面" : "深色模式";
-  themeToggleButton.setAttribute("aria-pressed", String(isDark));
+document.addEventListener("themechange", () => {
   renderAllCharts();
 });
 
-heatmapCanvas.addEventListener("mousemove", (event) => {
-  if (!simState || !lastPlotMetrics) return;
-  const { plotRect, grid } = lastPlotMetrics;
-  const rect = heatmapCanvas.getBoundingClientRect();
-  const x = event.clientX - rect.left;
-  const y = event.clientY - rect.top;
-
-  if (x < plotRect.x || x > plotRect.x + plotRect.w || y < plotRect.y || y > plotRect.y + plotRect.h) {
-    if (uiState.hoverBin !== null) {
-      uiState.hoverBin = null;
-      hoverReadout.textContent = "移动光标到热力图上方查看 (θ_lab, E_ej) 计数";
-      drawMainHeatmap();
-    }
-    return;
-  }
-
-  const thIdx = Math.min(grid.nThetaBins - 1, Math.max(0, Math.floor(((x - plotRect.x) / plotRect.w) * grid.nThetaBins)));
-  const eIdx = Math.min(grid.nEnergyBins - 1, Math.max(0, Math.floor(((plotRect.y + plotRect.h - y) / plotRect.h) * grid.nEnergyBins)));
-  const count = simState.h2d[eIdx * grid.nThetaBins + thIdx];
-  const thCenter = grid.thetaMin + (thIdx + 0.5) * grid.thetaStep;
-  const eCenter = grid.energyMin + (eIdx + 0.5) * grid.energyStep;
-
-  uiState.hoverBin = { thIdx, eIdx };
-  const countText = simState.config.pTrMode === "none" ? `计数 = ${formatNumber(count)}` : `权重计数 = ${count.toFixed(2)}`;
-  hoverReadout.textContent = `θ = ${thCenter.toFixed(1)}° · E = ${eCenter.toFixed(1)} MeV · ${countText}`;
-  drawMainHeatmap();
-});
-
-heatmapCanvas.addEventListener("mouseleave", () => {
-  if (!simState || uiState.hoverBin === null) return;
-  uiState.hoverBin = null;
-  hoverReadout.textContent = "移动光标到热力图上方查看 (θ_lab, E_ej) 计数";
-  drawMainHeatmap();
-});
 
 exportPngButton.addEventListener("click", () => {
   if (!simState) return;

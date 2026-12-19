@@ -3,44 +3,49 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="纯粹 (b, d) 半经典库仑匹配蒙特卡罗模拟器，对比不同反应道与抽样规则下的出射角与动能相空间分布。">
-  <meta name="theme-color" content="#f4f6f9">
-  <title>纯 (b, d) 蒙卡模拟 — Qopt Model</title>
+  <meta name="description" content="比较不同反应道、碰撞参数与反冲距离分布下的出射能量和角度。">
+  <title>出射能量与角度分布 — Qopt Model</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles/main.css?v=20261127a">
-  <script type="module" src="/scripts/mc-app.js?v=20261127a"></script>
+  <script src="/scripts/theme.js?v=63db71e-3"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=63db71e-3">
+  <script type="module" src="/scripts/mc-app.js?v=63db71e-3"></script>
 </head>
 <body class="mc-page">
   <header class="site-header">
     <a class="wordmark" href="/" aria-label="Qopt Model 首页">
-      <span class="wordmark-mark" aria-hidden="true">Q</span>
-      <span>Qopt Model<span class="wordmark-sub">蒙卡模拟 · 02</span></span>
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a class="site-nav-link" href="/">01 · 转移几何图解</a>
-      <a class="site-nav-link is-active" href="/mc/" aria-current="page">02 · 蒙卡模拟</a>
-      <a class="site-nav-link" href="/mc-test/">03 · 新蒙卡模拟测试</a>
+      <a class="site-nav-link" href="/">转移图解</a>
+      <a class="site-nav-link is-active" href="/mc/" aria-current="page">蒙特卡洛模拟</a>
+      <a class="site-nav-link" href="/mc-test/">实验对照</a>
     </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
   </header>
 
   <main class="page">
     <section class="intro mc-intro">
-      <p class="eyebrow">纯粹 (b, d) 蒙卡模拟</p>
-      <h1>相空间分布 <span class="title-symbol">H(θ, E)</span></h1>
-      <p class="intro-copy">默认只保留 (b, d) 抽样与纯库仑轨道匹配（w = 1 基线）；同时支持叠加基于最近距离 D<sub>i</sub> 的擦边转移概率 P<sub>tr</sub>(D<sub>i</sub>)（高斯擦边窗或半经典吸收 × 隧穿），便于直观对照纯几何截面与擦边机制的差异。</p>
+      <h1>出射能量与角度分布</h1>
+      <p class="intro-copy">选择反应道，调整碰撞参数 <i>b</i> 和反冲距离 <i>d</i> 的抽样方式。<br>图中每个色块表示该角度和能量区间内的事件数或加权计数。</p>
     </section>
 
-    <section class="mc-workspace" aria-label="蒙卡模拟控制与二维相空间">
-      <aside class="mc-controls" aria-label="模拟参数面板">
+    <section class="mc-workspace" aria-label="蒙特卡洛模拟控制与能角分布">
+      <button type="button" class="panel-toggle" aria-expanded="false" aria-controls="settings">调整模拟参数</button>
+      <aside id="settings" class="mc-controls" aria-label="模拟参数面板">
         <div class="mc-controls-head">
           <h2>抽样与反应道</h2>
-          <button class="mc-btn mc-btn-subtle" id="mc-all-uniform" type="button">全关仅均匀</button>
+          <button class="mc-btn mc-btn-subtle" id="mc-all-uniform" type="button">切换为均匀抽样</button>
         </div>
 
         <div class="mc-control-group">
           <p class="mc-group-title">01 · 反应道与入射能量</p>
           <div class="mc-field">
-            <label for="mc-channel">反应道（含 ⁷Li 与 ⁶Li 多团簇分支）</label>
+            <label for="mc-channel">反应道</label>
             <select class="mc-select" id="mc-channel"></select>
           </div>
           <div class="mc-channel-meta" id="mc-channel-meta" aria-live="polite"></div>
@@ -48,7 +53,7 @@
             <label for="mc-elab">入射束流能量 E<sub>lab</sub> (MeV)</label>
             <div class="mc-inline-action">
               <input class="mc-number" id="mc-elab" type="number" min="15" max="90" step="0.1" value="40.02">
-              <button class="mc-btn mc-btn-subtle" id="mc-reset-elab" type="button">推荐值</button>
+              <button class="mc-btn mc-btn-subtle" id="mc-reset-elab" type="button">默认值</button>
             </div>
           </div>
         </div>
@@ -56,11 +61,12 @@
         <div class="mc-control-group">
           <p class="mc-group-title">02 · 碰撞参数 b 与 P<sub>tr</sub>(D<sub>i</sub>)</p>
           <div class="mc-field">
-            <span class="mc-field-label">径向抽样权重</span>
+            <span class="mc-field-label">碰撞参数抽样</span>
             <div class="mc-segmented" role="group" aria-label="b 抽样方式">
-              <button class="mc-seg-btn is-selected" type="button" data-b-sampling="geometric" aria-pressed="true">几何截面 2π|b|</button>
-              <button class="mc-seg-btn" type="button" data-b-sampling="uniform" aria-pressed="false">纯均匀 b</button>
+              <button class="mc-seg-btn is-selected" type="button" data-b-sampling="geometric" aria-pressed="true">面积抽样 2π|b|</button>
+              <button class="mc-seg-btn" type="button" data-b-sampling="uniform" aria-pressed="false">均匀 b</button>
             </div>
+            <p class="mc-field-note" id="mc-b-sampling-help">按入射面积抽样：<i>b</i> 出现在半径 <i>b</i> 附近的概率与 2π|<i>b</i>| 成正比，越靠外圆环面积越大。该选项只决定怎样抽样，不是转移概率。</p>
           </div>
           <div class="mc-field">
             <label for="mc-bmax">最大碰撞参数 b<sub>max</sub> (fm)</label>
@@ -69,7 +75,7 @@
           <div class="mc-field">
             <span class="mc-field-label">转移概率权重 P<sub>tr</sub>(D<sub>i</sub>)</span>
             <div class="mc-segmented mc-segmented-3" role="group" aria-label="转移概率权重模式">
-              <button class="mc-seg-btn is-selected" type="button" data-ptr-mode="none" aria-pressed="true">无限制 w=1</button>
+              <button class="mc-seg-btn is-selected" type="button" data-ptr-mode="none" aria-pressed="true">不加权</button>
               <button class="mc-seg-btn" type="button" data-ptr-mode="gaussian" aria-pressed="false">擦边高斯窗</button>
               <button class="mc-seg-btn" type="button" data-ptr-mode="semiclassical" aria-pressed="false">吸收×隧穿</button>
             </div>
@@ -162,16 +168,15 @@
       <div class="mc-stage">
         <div class="mc-stage-toolbar">
           <div class="mc-stage-title">
-            <span class="figure-index">图 01 / 二维相空间</span>
+            <span class="figure-index">图 01 / 能角分布</span>
             <h2 id="mc-stage-heading">⁷Li + ²⁰⁹Bi → α + ²¹²Po*</h2>
           </div>
           <div class="mc-stage-actions">
             <div class="diagram-mode-switch" role="group" aria-label="热力图色阶标尺">
-              <button class="diagram-mode is-selected" type="button" data-scale-mode="log" aria-pressed="true">对数 log</button>
-              <button class="diagram-mode" type="button" data-scale-mode="linear" aria-pressed="false">线性 linear</button>
+              <button class="diagram-mode is-selected" type="button" data-scale-mode="log" aria-pressed="true">对数</button>
+              <button class="diagram-mode" type="button" data-scale-mode="linear" aria-pressed="false">线性</button>
             </div>
-            <button class="mc-toggle-pill is-selected" id="mc-toggle-curves" type="button" aria-pressed="true">解析对照线</button>
-            <button class="mc-btn" id="mc-theme-toggle" type="button" aria-pressed="false">深色模式</button>
+            <button class="mc-toggle-pill is-selected" id="mc-toggle-curves" type="button" aria-pressed="true">参考曲线</button>
             <button class="mc-btn" id="mc-export-png" type="button">导出 PNG</button>
             <button class="mc-btn" id="mc-export-csv" type="button">导出 CSV</button>
           </div>
@@ -181,24 +186,24 @@
           <canvas class="mc-heatmap-canvas" id="mc-heatmap" aria-label="二维出射角与出射动能分布热力图"></canvas>
           <div class="mc-curve-legend">
             <div class="mc-legend-items">
-              <span class="mc-legend-item"><span class="mc-swatch-solid" aria-hidden="true"></span><span id="mc-legend-d0">固定 d = 1.00 fm 解析线</span></span>
-              <span class="mc-legend-item"><span class="mc-swatch-dashed" aria-hidden="true"></span><span>零移位 d = 0 解析参考线</span></span>
+              <span class="mc-legend-item"><span class="mc-swatch-solid" aria-hidden="true"></span><span id="mc-legend-d0">固定 d = 1.00 fm 参考线</span></span>
+              <span class="mc-legend-item"><span class="mc-swatch-dashed" aria-hidden="true"></span><span>零移位 d = 0 参考线</span></span>
               <span class="mc-legend-item"><span class="mc-swatch-grazing" aria-hidden="true"></span><span id="mc-legend-grazing">θ_grazing 擦边角参考</span></span>
             </div>
-            <span class="mc-hover-readout" id="mc-hover-readout">移动光标到热力图上方查看 (θ_lab, E_ej) 计数</span>
+            <span class="mc-hover-readout" id="mc-hover-readout">指向或轻触图中任意位置查看计数</span>
           </div>
         </div>
 
         <div class="mc-stats-grid" aria-live="polite">
           <div class="mc-stat-card">
-            <span class="mc-stat-label">有效事件 / 数学域过滤</span>
+            <span class="mc-stat-label">有效事件 / 无解事件</span>
             <strong class="mc-stat-val" id="mc-stat-events">--</strong>
             <span class="mc-stat-sub" id="mc-stat-events-sub">D_f ≤ 0 或 E_f ≤ 0 剔除</span>
           </div>
           <div class="mc-stat-card">
-            <span class="mc-stat-label">抽样均值 ⟨b⟩ · 峰值比例</span>
+            <span class="mc-stat-label">平均碰撞参数 ⟨b⟩</span>
             <strong class="mc-stat-val" id="mc-stat-b">--</strong>
-            <span class="mc-stat-sub" id="mc-stat-b-sub">理论比例 2/3 (2π|b|)</span>
+            <span class="mc-stat-sub" id="mc-stat-b-sub">面积抽样期望为上限的 2/3</span>
           </div>
           <div class="mc-stat-card">
             <span class="mc-stat-label">出射均值 ⟨θ<sub>lab</sub>⟩ / ⟨E<sub>ej</sub>⟩</span>
@@ -218,9 +223,9 @@
       <div class="section-heading">
         <div>
           <span class="section-number">图 02 · 一维投影谱</span>
-          <h2>角度、动能与最佳反应能投影</h2>
+          <h2>出射角、动能与最佳反应能</h2>
         </div>
-        <p>直接对主画布同一批抽样事件做一维分箱，无附加截面权重。</p>
+        <p>三个分布和能角图使用同一批事件与权重。</p>
       </div>
       <div class="mc-grid-3">
         <article class="mc-card">
@@ -250,22 +255,22 @@
     <section class="mc-section" aria-label="抽样输入诊断">
       <div class="section-heading">
         <div>
-          <span class="section-number">图 03 · 抽样输入检验</span>
-          <h2>b 与 d 的原始抽样分布</h2>
+          <span class="section-number">图 03 · 抽样分布</span>
+          <h2>碰撞参数与反冲距离分布</h2>
         </div>
-        <p>用于透明核验抽样器是否严格按几何截面 2π|b| 或纯均匀生成。</p>
+        <p>开启转移概率加权后，b 分布中的虚线表示加权前的计数。</p>
       </div>
       <div class="mc-grid-2">
         <article class="mc-card">
           <div class="mc-card-head">
-            <h3 id="mc-hist-b-title">碰撞参数输入分布 b</h3>
+            <h3 id="mc-hist-b-title">碰撞参数 b 的分布</h3>
             <span class="mc-card-meta" id="mc-meta-b">--</span>
           </div>
           <canvas class="mc-mini-canvas" id="mc-hist-b" aria-label="碰撞参数抽样分布直方图"></canvas>
         </article>
         <article class="mc-card">
           <div class="mc-card-head">
-            <h3>反冲距离输入分布 d</h3>
+            <h3>反冲距离 d 的分布</h3>
             <span class="mc-card-meta" id="mc-meta-d">--</span>
           </div>
           <canvas class="mc-mini-canvas" id="mc-hist-d" aria-label="反冲距离抽样分布直方图"></canvas>
@@ -277,34 +282,33 @@
       <div class="section-heading">
         <div>
           <span class="section-number">04 · 方法流程与模型边界</span>
-          <h2>每一步抽样、筛选与加权规则</h2>
+          <h2>抽样、筛选与加权</h2>
         </div>
-        <p>所有事件均经过以下五步链路；切换左侧开关时，对应激活规则同步更新。</p>
       </div>
 
       <div class="mc-method-flow">
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 01</span>
           <h3>确定反应道与入口参数</h3>
-          <p>读取炮弹 (A<sub>i</sub>, Z<sub>i</sub>)、靶核 (A<sub>t</sub>, Z<sub>t</sub>)、被俘获团簇、出射核 (A<sub>ej</sub>, Z<sub>ej</sub>) 与剩余核 (A<sub>r</sub>, Z<sub>r</sub>)，计算质心能量 E<sub>i</sub> 与库仑常数 K<sub>i</sub>, K<sub>f</sub>。</p>
+          <p>读取弹核 (A<sub>i</sub>, Z<sub>i</sub>)、靶核 (A<sub>t</sub>, Z<sub>t</sub>)、被俘获团簇、出射核 (A<sub>ej</sub>, Z<sub>ej</sub>) 与剩余核 (A<sub>r</sub>, Z<sub>r</sub>)，计算质心能量 E<sub>i</sub> 与库仑常数 K<sub>i</sub>, K<sub>f</sub>。</p>
           <span class="mc-step-state" id="mc-flow-channel">当前：7Li + 209Bi</span>
         </article>
         <article class="mc-step-card is-highlighted" id="mc-flow-sampling-card">
           <span class="mc-step-num">STEP 02</span>
           <h3>(b, d) 独立抽样</h3>
-          <p>用 Mulberry32 + Box-Muller 生成 (b, d)：b 支持几何截面 2π|b|（b = b<sub>max</sub>√u）或纯均匀；d 支持高斯分布或区间均匀分布。</p>
-          <span class="mc-step-state" id="mc-flow-sampling">b: 2π|b| · d: 高斯</span>
+          <p>按概率分布生成 (b, d)：b 可选面积加权 2π|b|（b = b<sub>max</sub>√u，每个面积元等概率）或均匀；d 支持高斯分布或区间均匀分布。</p>
+          <span class="mc-step-state" id="mc-flow-sampling">b: 面积抽样 · d: 高斯</span>
         </article>
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 03</span>
           <h3>库仑匹配与概率权重</h3>
           <p>按半经典公式求解 D<sub>i</sub> → D<sub>f</sub> = D<sub>i</sub> + d → Q<sub>opt</sub> → E<sub>f</sub> → (θ<sub>lab</sub>, E<sub>ej</sub>)，并按当前模式赋以权重 w = P<sub>tr</sub>(D<sub>i</sub>)。</p>
-          <span class="mc-step-state" id="mc-flow-weight">权重 w = 1 · 纯几何基线</span>
+          <span class="mc-step-state" id="mc-flow-weight">每个事件权重为 1</span>
         </article>
         <article class="mc-step-card">
           <span class="mc-step-num">STEP 04</span>
-          <h3>仅数学定义域防错</h3>
-          <p>即使开启 P<sub>tr</sub>(D<sub>i</sub>) 也仅作连续权重（不硬截断物理参数）；始终只剔除 D<sub>f</sub> ≤ 0、T<sub>i</sub> &lt; 0 或 E<sub>f</sub> ≤ 0 的无解点并公开计数。</p>
+          <h3>剔除无解事件</h3>
+          <p>只剔除 D<sub>f</sub> ≤ 0、T<sub>i</sub> &lt; 0、E<sub>f</sub> ≤ 0 或结果非有限的事件。转移概率只影响权重。</p>
           <span class="mc-step-state" id="mc-flow-rejected">当前剔除：0</span>
         </article>
         <article class="mc-step-card">
@@ -318,19 +322,19 @@
       <section class="scope-section">
         <div class="scope-heading">
           <span class="section-number">模型边界说明</span>
-          <h2>这组分布能说明什么，不能代替什么</h2>
+          <h2>适用范围</h2>
         </div>
         <div class="scope-content">
-          <p><strong>只反映纯库仑匹配几何：</strong>本页刻意剥离核相互作用、反应道耦合、费米动量展宽与靶核激发能分布，用来单独检验碰撞参数截面权重 2π|b|、反冲距离分布 d 与两核库仑耦合常数比 K<sub>f</sub>/K<sub>i</sub> 对相空间脊线与展宽的影响。</p>
-          <p><strong>不直接等同于实验双微分截面：</strong>真实实验中，强吸收与复合核熔合会压低小 b 区域、反应 Q<sub>gg</sub> 与激发能谱会把出射能往低能端移动，且 ⁶Li 不同团簇分支有各自的量子力学谱因子。</p>
+          <p>色谱反映给定抽样规则下的相对产额。开启擦边权重后，事件按最近距离对应的转移概率加权。</p>
+          <p>模型未包含反应道竞争、团簇内部运动和探测效率，不能直接用来预测实验绝对截面。</p>
         </div>
       </section>
     </section>
   </main>
 
   <footer class="site-footer">
-    <span>Qopt Model · 纯 (b, d) 半经典蒙特卡罗模拟器</span>
-    <span>浏览器本地分帧抽样 · 无外部请求</span>
+    <span>Qopt Model · 半经典蒙特卡洛模拟</span>
+    <span>浏览器本地计算</span>
   </footer>
 </body>
 </html>

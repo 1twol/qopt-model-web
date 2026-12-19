@@ -2,7 +2,7 @@
 
 Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub 集成自动部署。
 
-> 当前状态：**已提供图解页与纯蒙卡模拟页**（2026-11-26）。`/` 为“反冲距离”交互式物理图解，`/mc/` 为纯粹 `(b, d)` 相空间蒙卡模拟器。
+图解转移反应，模拟出射粒子的能量与角度，并与论文实验图对照。三个页面在浏览器内完成计算。
 
 ## 与旧页面的关系
 
@@ -16,7 +16,10 @@ Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub �
 | --- | --- |
 | `public/` | 唯一部署目录（Cloudflare Pages） |
 | `public/index.html` | 反冲距离交互式图解 |
-| `public/mc/index.html` | 纯粹 `(b, d)` 蒙卡模拟与相空间分布 |
+| `public/mc/index.html` | 蒙特卡洛模拟与能角分布 |
+| `public/mc-test/index.html` | 擦边转移与实验对照 |
+| `public/scripts/simulation-ui.js` | 两个模拟页共用的分批调度和图表读数 |
+| `public/scripts/comparison-worker.js` | 高斯抽样对照计算 |
 | `public/404.html` | 自定义 404 |
 | `public/_headers` | 安全响应头（CSP 等） |
 | `wrangler.toml` | Pages 项目名称与静态输出目录 |
@@ -28,8 +31,9 @@ Qopt Model 的独立网页仓库，托管在 Cloudflare Pages，通过 GitHub �
 
 ## 当前页面
 
-- `/`：物理图解 01 —— 反冲距离 `d`。提供独立的静态/动画模式：静态保留完整转移几何，动画按接近/分裂/转移/出射分阶段播放并突出 `d`；同时包含真实库仑轨道积分、`b / d` 联动、接触区放大图和按电荷半径参考值统一缩放的核半径。
-- `/mc/`：蒙卡模拟 02 —— 纯粹 `(b, d)` 相空间模拟器。覆盖 `⁷Li (α+t)` 与 `⁶Li (α+d, t+³He)` 在 `²⁰⁹Bi`、`²³²Th` 上的 8 条反应道，支持 `b` 的 `2π|b|` 几何截面抽样与纯均匀抽样、`d` 的高斯/均匀抽样与一键“全关仅均匀”，展示二维 `H(θ_lab, E_ej)` 热力图、一维投影谱、抽样输入诊断与 PNG/CSV 导出。
+- `/` 展示 ⁷Li 的入射、t 转移和 α 出射。可暂停、调速、拖动时间轴或定位到转移瞬间。
+- `/mc/` 覆盖 8 个反应道，支持面积抽样或均匀抽样、可选的擦边加权和 PNG、CSV 导出。
+- `/mc-test/` 在擦边位置附近直接抽样，对照 Cook 等人的实验图。模型计数和实验截面使用不同单位。
 - 参考：Schiffer 1973、Buttle–Goldfarb 1971、Cook 2019；详见页底“依据与延伸阅读”。
 
 ## 本地开发

@@ -15,7 +15,7 @@ function readThemePalette() {
   const bodyStyles = document.body ? getComputedStyle(document.body) : styles;
   const get = (name, fallback) =>
     bodyStyles.getPropertyValue(name).trim() || styles.getPropertyValue(name).trim() || fallback;
-  const isDark = document.body ? document.body.classList.contains("is-dark") : false;
+  const isDark = document.body ? document.documentElement.classList.contains("is-dark") : false;
   return {
     isDark,
     page: get("--page", "#f4f6f8"),
@@ -32,7 +32,7 @@ function readThemePalette() {
   };
 }
 
-function prepareCanvas(canvas, fallbackWidth, fallbackHeight) {
+export function prepareCanvas(canvas, fallbackWidth = 420, fallbackHeight = 260) {
   const rect = canvas.getBoundingClientRect();
   const cssWidth = Math.max(240, Math.round(rect.width || canvas.clientWidth || fallbackWidth));
   const cssHeight = Math.max(160, Math.round(rect.height || canvas.clientHeight || fallbackHeight));
@@ -83,6 +83,8 @@ function formatCountLabel(value) {
   }
   return value >= 10 ? value.toFixed(1) : value.toFixed(2);
 }
+
+const heatColors = Array.from({ length: 1024 }, (_, index) => samplePrlRainbow(index / 1023));
 
 function drawCurvePath(ctx, points, toX, toY, strokeStyle, dashed, width = 2) {
   if (!points || points.length < 2) {
@@ -227,7 +229,7 @@ function drawPrlColorbar(ctx, palette, barRect, scaleMode, maxVal) {
 
 /**
  * Render PRL-style 2D phase-space heatmap H(theta_lab, E_ej) with 3-decade rainbow colorbar,
- * 4-sided inward ticks, E(Q_opt) curve, and optional theta_grazing reference landmark.
+ * 4-sided inward ticks, E(Qₒₚₜ) curve, and optional theta_grazing reference landmark.
  */
 export function renderHeatmapCanvas(canvas, state, options = {}) {
   const palette = readThemePalette();
@@ -239,9 +241,9 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   const grazingTheta = Number.isFinite(options.grazingTheta) ? options.grazingTheta : null;
   const grazingLabel = typeof options.grazingLabel === "string"
     ? options.grazingLabel
-    : `θ_grazing = ${Number.isFinite(grazingTheta) ? grazingTheta.toFixed(1) : "--"}°`;
+    : `擦边角 ${Number.isFinite(grazingTheta) ? grazingTheta.toFixed(1) : "--"}°`;
 
-  const margin = { top: 20, right: 94, bottom: 52, left: 60 };
+  const margin = { top: 42, right: 90, bottom: 52, left: 56 };
   const plotW = Math.max(120, width - margin.left - margin.right);
   const plotH = Math.max(120, height - margin.top - margin.bottom);
   const plotRect = { x: margin.left, y: margin.top, w: plotW, h: plotH };
@@ -251,6 +253,12 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
 
   ctx.fillStyle = palette.plotBg;
   ctx.fillRect(plotRect.x, plotRect.y, plotRect.w, plotRect.h);
+
+  ctx.fillStyle = palette.ink;
+  ctx.font = "600 13px system-ui, sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(`${config.channel.label} · ${config.labEnergy.toFixed(2)} MeV`, 12, 18, width - 24);
 
   const toX = (theta) => plotRect.x + ((theta - grid.thetaMin) / (grid.thetaMax - grid.thetaMin)) * plotRect.w;
   const toY = (energy) => plotRect.y + plotRect.h - ((energy - grid.energyMin) / (grid.energyMax - grid.energyMin)) * plotRect.h;
@@ -269,7 +277,7 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
       const norm = scaleMode === "log"
         ? Math.max(0, Math.min(1, (Math.log10(Math.max(1e-3, ratio)) + 3) / 3))
         : Math.max(0, Math.min(1, ratio));
-      ctx.fillStyle = samplePrlRainbow(norm);
+      ctx.fillStyle = heatColors[Math.round(norm * 1023)];
       ctx.fillRect(plotRect.x + thIdx * cellW, y, Math.ceil(cellW + 0.35), Math.ceil(cellH + 0.35));
     }
   }
@@ -294,9 +302,14 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
       ctx.setLineDash([]);
       ctx.fillStyle = palette.curveRef;
       ctx.font = "italic 600 12px Georgia, serif";
-      ctx.textAlign = gx > plotRect.x + plotRect.w * 0.78 ? "right" : "left";
+      ctx.textAlign = gx > plotRect.x + plotRect.w * 0.5 ? "right" : "left";
       ctx.textBaseline = "top";
-      ctx.fillText(grazingLabel, gx + (gx > plotRect.x + plotRect.w * 0.78 ? -6 : 6), plotRect.y + 10);
+      ctx.strokeStyle = palette.plotBg;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 4;
+      const labelX = gx + (gx > plotRect.x + plotRect.w * 0.5 ? -6 : 6);
+      ctx.strokeText(grazingLabel, labelX, plotRect.y + 10, plotW / 2 - 6);
+      ctx.fillText(grazingLabel, labelX, plotRect.y + 10, plotW / 2 - 6);
       ctx.restore();
     }
 
@@ -320,33 +333,10 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
         ctx.font = "italic 600 12px Georgia, serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "bottom";
-        ctx.fillText("E(Q_opt)", lx, ly);
+        ctx.fillText("E(Qₒₚₜ)", lx, ly);
         ctx.restore();
       }
     }
-    ctx.restore();
-  }
-
-  // Compact PRL-style channel badge inside top-left corner
-  ctx.save();
-  const badgeText = `${config.channel.label} · E_lab = ${config.labEnergy.toFixed(2)} MeV`;
-  ctx.font = "600 12px system-ui, -apple-system, sans-serif";
-  const badgeWidth = ctx.measureText(badgeText).width + 16;
-  ctx.fillStyle = palette.isDark ? "rgba(13, 24, 34, 0.85)" : "rgba(255, 255, 255, 0.9)";
-  ctx.fillRect(plotRect.x + 10, plotRect.y + 10, badgeWidth, 22);
-  ctx.fillStyle = palette.ink;
-  ctx.textAlign = "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(badgeText, plotRect.x + 18, plotRect.y + 21);
-  ctx.restore();
-
-  if (options.hoverBin && options.hoverBin.thIdx >= 0 && options.hoverBin.eIdx >= 0) {
-    const hx = plotRect.x + options.hoverBin.thIdx * cellW;
-    const hy = plotRect.y + plotRect.h - (options.hoverBin.eIdx + 1) * cellH;
-    ctx.save();
-    ctx.strokeStyle = palette.frame;
-    ctx.lineWidth = 1.6;
-    ctx.strokeRect(hx, hy, cellW, cellH);
     ctx.restore();
   }
 
@@ -355,7 +345,7 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   drawInwardTicks(ctx, plotRect, palette.frame, {
     xMin: grid.thetaMin,
     xMax: grid.thetaMax,
-    xMajor: 20,
+    xMajor: plotW < 280 ? 60 : 20,
     xMinor: 5,
     yMin: grid.energyMin,
     yMax: grid.energyMax,
@@ -367,7 +357,7 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   ctx.font = "12px ui-monospace, SFMono-Regular, Menlo, monospace";
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  for (let deg = 0; deg <= 180; deg += 20) {
+  for (let deg = 0; deg <= 180; deg += plotW < 280 ? 60 : 20) {
     ctx.fillText(String(deg), toX(deg), plotRect.y + plotRect.h + 8);
   }
 
@@ -381,14 +371,14 @@ export function renderHeatmapCanvas(canvas, state, options = {}) {
   ctx.font = "600 13px system-ui, -apple-system, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "bottom";
-  ctx.fillText(`θ_lab (deg) · ${config.channel.ejectile}`, plotRect.x + plotRect.w / 2, height - 4);
+  ctx.fillText(`${config.channel.ejectile} 出射角 θ (°)`, plotRect.x + plotRect.w / 2, height - 4);
 
   ctx.save();
-  ctx.translate(16, plotRect.y + plotRect.h / 2);
+  ctx.translate(10, plotRect.y + plotRect.h / 2);
   ctx.rotate(-Math.PI / 2);
   ctx.textAlign = "center";
   ctx.textBaseline = "top";
-  ctx.fillText(`E_${config.channel.ejectile} (MeV)`, 0, 0);
+  ctx.fillText(`${config.channel.ejectile} 动能 (MeV)`, 0, 0);
   ctx.restore();
 
   drawPrlColorbar(

@@ -102,27 +102,38 @@
 #test-b-fields, #test-di-fields { display: flex; flex-direction: column; gap: 10px; }
 #test-b-fields.mc-hidden, #test-di-fields.mc-hidden { display: none; }
 
+.mc-test-page { --test-plot-height: 360px; }
+
 .mc-test-figure-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  align-items: start;
+  gap: 16px;
+  align-items: stretch;
 }
 
 .mc-test-model-figure,
 .mc-test-reference {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  height: 100%;
   margin: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .mc-test-panel-label,
 .mc-test-reference figcaption {
   display: flex;
-  min-height: 42px;
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  padding: 0 2px 8px;
+  gap: 5px;
+  min-height: 72px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .mc-test-panel-label strong,
@@ -130,6 +141,7 @@
   color: var(--ink);
   font-size: calc(12px + var(--font-boost));
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .mc-test-panel-label span,
@@ -139,42 +151,80 @@
   line-height: 1.5;
 }
 
-.mc-test-page .mc-heatmap-frame { padding: 8px; }
-.mc-test-page .mc-heatmap-canvas { height: 400px; }
-.mc-test-page .mc-curve-legend { padding: 4px 2px 0; }
-.mc-test-page .mc-legend-items { gap: 5px 12px; }
-.mc-test-page .mc-hover-readout { flex-basis: 100%; text-align: left; }
-
-.mc-test-reference {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface);
+.mc-test-panel-label span#test-ex-meta,
+.mc-test-panel-label span#test-angular-meta {
+  color: var(--ink);
+  font-family: var(--mono);
 }
 
-.mc-test-reference figcaption { padding: 8px 12px; }
+.mc-test-plot-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 100%;
+  height: var(--test-plot-height);
+  padding: 12px;
+  background: var(--plot-bg);
+}
 
-.mc-test-reference img {
+.mc-test-page .mc-test-plot-box.mc-heatmap-frame {
+  border: 0;
+  border-radius: 0;
+  padding: 12px;
+  background: var(--plot-bg);
+}
+
+.mc-test-page .mc-test-plot-box .mc-heatmap-canvas,
+.mc-test-page .mc-test-plot-box .mc-test-ex-canvas,
+.mc-test-page .mc-test-plot-box .mc-mini-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.mc-test-plot-box img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: contain;
   background: #fff;
 }
 
-.mc-test-reference > p {
+.mc-test-fig-footer {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 103px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.mc-test-fig-footer > p,
+.mc-test-fig-footer .mc-test-help {
   margin: 0;
-  padding: 8px 12px 10px;
   color: var(--muted);
   font-size: calc(9px + var(--font-boost));
   line-height: 1.55;
 }
 
+.mc-test-fig-footer .mc-curve-legend {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.mc-test-page .mc-legend-items { gap: 5px 12px; }
+.mc-test-page .mc-hover-readout { flex-basis: 100%; text-align: left; }
+.mc-test-fig-footer a { color: var(--cyan); }
+
 .mc-test-page .section-heading > p { flex: 0 1 auto; min-width: 0; }
-.mc-test-figure-row { margin-top: 20px; align-items: stretch; }
-.mc-test-figure-row .mc-test-help { margin-top: 8px; }
+.mc-test-figure-row { margin-top: 12px; }
 .mc-test-sampling-grid { margin-bottom: 16px; }
-.mc-test-reference-ex { display: flex; flex-direction: column; }
-.mc-test-reference-ex img { flex: 1; object-fit: contain; }
 
 .mc-test-rejections {
   display: flex;
@@ -219,7 +269,7 @@
 
 @media (max-width: 1200px) {
   .mc-test-page .mc-workspace { grid-template-columns: minmax(280px, 320px) minmax(0, 1fr); }
-  .mc-test-page .mc-heatmap-canvas { height: 340px; }
+  .mc-test-page { --test-plot-height: 320px; }
   .mc-test-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -232,8 +282,8 @@
   }
   .mc-test-assumption-grid { grid-template-columns: 1fr; }
   .mc-test-figure-pair { grid-template-columns: 1fr; }
-  .mc-test-page .mc-heatmap-canvas { height: 400px; }
-  .mc-test-reference { max-width: 680px; }
+  .mc-test-page { --test-plot-height: 360px; }
+  .mc-test-fig-footer { min-height: 0; }
 }
 
 @media (max-width: 800px) {
@@ -241,26 +291,12 @@
 }
 
 @media (max-width: 560px) {
-  .mc-test-page .site-header { gap: 14px; }
-  .mc-test-page .site-nav {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    width: 100%;
-  }
-  .mc-test-page .site-nav-link {
-    min-width: 0;
-    padding: 8px 4px;
-    text-align: center;
-    white-space: normal;
-  }
   .mc-test-conservation { overflow-wrap: anywhere; }
   .mc-test-page .mc-stage-actions { align-items: stretch; }
   .mc-test-page .mc-stage-actions .mc-btn { flex: 1 1 auto; }
-  .mc-test-page .mc-heatmap-canvas { height: 320px; }
+  .mc-test-page { --test-plot-height: 280px; }
   .mc-test-flow { grid-template-columns: 1fr; }
   .mc-test-rejections { flex-direction: column; gap: 5px; }
-  .mc-test-page .mc-heatmap-frame { padding: 6px; }
-  .mc-test-page .mc-curve-legend { padding: 0 6px 6px; }
   .mc-test-assumption-grid article { grid-template-columns: 1fr; gap: 5px; }
   .mc-test-assumption-grid p { grid-column: 1; }
 }
@@ -282,7 +318,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 12px 0;
+  margin: 18px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
 }
 
 .mc-test-ex-controls label {
@@ -298,10 +338,6 @@
   background: var(--surface);
   color: var(--ink);
   font-family: var(--mono);
-}
-
-.mc-test-page .mc-test-ex-canvas {
-  height: 340px;
 }
 
 .mc-test-consistency {
@@ -419,6 +455,5 @@
   .mc-test-summary-action { display: none; }
   .mc-test-consistency-body > .mc-btn { width: 100%; min-height: 44px; }
   .mc-test-compare-canvas { height: 280px; }
-  .mc-test-page .mc-test-ex-canvas { height: 320px; }
   .mc-test-ex-controls .mc-btn { flex: 1 1 auto; }
 }

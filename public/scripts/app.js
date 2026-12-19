@@ -1,10 +1,13 @@
-import { deriveGeometry } from "./physics.js?v=20261127a";
-import { renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=20261127a";
+import { deriveGeometry } from "./physics.js?v=63db71e-3";
+import { TRANSFER_TIME, renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=63db71e-3";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");
 const resetButton = document.querySelector("#reset-parameters");
 const animationToggle = document.querySelector("#animation-toggle");
+const timeline = document.querySelector("#timeline");
+const speed = document.querySelector("#speed");
+const playback = document.querySelector(".playback");
 const animationIcon = animationToggle.querySelector(".animation-toggle-icon");
 const animationLabel = animationToggle.querySelector(".animation-toggle-label");
 const animationLayer = document.querySelector("#diagram-animation");
@@ -19,7 +22,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const format = (value, digits = 2) => Number(value).toFixed(digits);
 let currentDiagramFrame = null;
 let currentMode = "animation";
-let animationProgress = reduceMotion.matches ? 0.76 : 0.04;
+let animationProgress = reduceMotion.matches ? TRANSFER_TIME : 0.04;
 let animationPlaying = !reduceMotion.matches;
 let animationVisible = false;
 let animationRequest = 0;
@@ -34,7 +37,9 @@ function updateAnimationControl() {
 
 function renderCurrentAnimation() {
   if (currentMode === "animation" && currentDiagramFrame) {
-    renderReactionAnimation(currentDiagramFrame, animationProgress);
+    const phase = renderReactionAnimation(currentDiagramFrame, animationProgress);
+    timeline.value = Math.round(animationProgress * 1000);
+    timeline.setAttribute("aria-valuetext", phase + " " + Math.round(animationProgress * 100) + "%");
   }
 }
 
@@ -43,7 +48,7 @@ function animationTick(timestamp) {
   if (!lastAnimationTime) lastAnimationTime = timestamp;
   const elapsed = Math.min(timestamp - lastAnimationTime, 64);
   lastAnimationTime = timestamp;
-  animationProgress = (animationProgress + elapsed / CYCLE_MS) % 1;
+  animationProgress = (animationProgress + elapsed * Number(speed.value) / CYCLE_MS) % 1;
   renderCurrentAnimation();
   animationRequest = requestAnimationFrame(animationTick);
 }
@@ -51,7 +56,7 @@ function animationTick(timestamp) {
 function scheduleAnimation() {
   cancelAnimationFrame(animationRequest);
   lastAnimationTime = 0;
-  if (currentMode === "animation" && animationPlaying && animationVisible) {
+  if (currentMode === "animation" && animationPlaying && animationVisible && !document.hidden) {
     animationRequest = requestAnimationFrame(animationTick);
   }
 }
@@ -68,14 +73,17 @@ function pauseAnimation() {
   animationPlaying = false;
   lastAnimationTime = 0;
   cancelAnimationFrame(animationRequest);
-  renderCurrentAnimation();
   updateAnimationControl();
 }
 
 function update() {
   const state = deriveGeometry(Number(bInput.value), Number(dInput.value));
-  document.querySelector("#b-value").innerHTML = `${format(state.b, 1)} <span>fm</span>`;
-  document.querySelector("#d-value").innerHTML = `${format(state.d, 1)} <span>fm</span>`;
+  document.querySelector("#b-value").firstChild.nodeValue = `${format(state.b, 1)} `;
+  document.querySelector("#d-value").firstChild.nodeValue = `${format(state.d, 1)} `;
+  const longest = Math.max(state.di, state.df);
+  document.querySelector(".distance-bar-in b").style.transform = `scaleX(${state.di / longest})`;
+  document.querySelector(".distance-bar-out b").style.transform = `scaleX(${state.df / longest})`;
+  document.querySelector("#distance-difference").textContent = `= ${format(state.d)} fm`;
   document.querySelector("#di-value").textContent = `${format(state.di)} fm`;
   document.querySelector("#df-value").textContent = `${format(state.df)} fm`;
   document.querySelector("#q-value").textContent = `${format(state.qOpt)} MeV`;
@@ -100,13 +108,35 @@ function update() {
   }
 }
 
-bInput.addEventListener("input", update);
-dInput.addEventListener("input", update);
-resetButton.addEventListener("click", () => {
-  bInput.value = DEFAULT_B;
-  dInput.value = DEFAULT_D;
-  update();
+let pendingUpdate = 0;
+function queueUpdate() {
+  if (pendingUpdate) return;
+  pendingUpdate = requestAnimationFrame(() => {
+    pendingUpdate = 0;
+    update();
+  });
+}
+
+bInput.addEventListener("input", queueUpdate);
+dInput.addEventListener("input", queueUpdate);
+resetButton.addEventListener("click", resetDefaults);
+
+function seek(progress) {
+  animationProgress = progress;
+  pauseAnimation();
+  renderCurrentAnimation();
+}
+
+timeline.addEventListener("input", () => seek(Number(timeline.value) / 1000));
+document.querySelector(".jump-transfer").addEventListener("click", () => seek(TRANSFER_TIME));
+const zoom = document.querySelector(".zoom-toggle");
+zoom.addEventListener("click", () => {
+  const expanded = diagramViewport.classList.toggle("is-zoomed");
+  zoom.setAttribute("aria-pressed", String(expanded));
+  zoom.textContent = expanded ? "全图" : "放大";
+  diagramViewport.scrollLeft = expanded ? diagramViewport.scrollWidth * 0.6 - diagramViewport.clientWidth / 2 : 0;
 });
+
 animationToggle.addEventListener("click", () => {
   if (animationPlaying) {
     pauseAnimation();
@@ -129,11 +159,11 @@ modeButtons.forEach((button) => {
       animationPlaying = false;
       cancelAnimationFrame(animationRequest);
       lastAnimationTime = 0;
-      animationToggle.hidden = true;
+      playback.hidden = true;
       updateAnimationControl();
     } else {
-      animationToggle.hidden = false;
-      animationProgress = reduceMotion.matches ? 0.76 : 0.04;
+      playback.hidden = false;
+      animationProgress = reduceMotion.matches ? TRANSFER_TIME : 0.04;
       animationPlaying = !reduceMotion.matches;
       updateAnimationControl();
     }
@@ -145,14 +175,16 @@ modeButtons.forEach((button) => {
 
 reduceMotion.addEventListener("change", (event) => {
   if (event.matches && currentMode === "animation") {
-    animationProgress = 0.76;
+    animationProgress = TRANSFER_TIME;
     pauseAnimation();
     renderCurrentAnimation();
   }
 });
 
-document.addEventListener("visibilitychange", () => {
-  lastAnimationTime = 0;
+document.addEventListener("visibilitychange", scheduleAnimation);
+document.addEventListener("themechange", () => {
+  renderImpactCurve(document.querySelector("#impact-curve"));
+  update();
 });
 
 impactCards.forEach((card) => {
@@ -188,5 +220,7 @@ if ("IntersectionObserver" in window) {
   scheduleAnimation();
 }
 
-window.addEventListener("pageshow", resetDefaults);
+window.addEventListener("pageshow", event => {
+  if (event.persisted) update();
+});
 

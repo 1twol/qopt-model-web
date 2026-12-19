@@ -1,14 +1,4 @@
-function prepareCanvas(canvas, fallbackWidth = 420, fallbackHeight = 260) {
-  const rect = canvas.getBoundingClientRect();
-  const width = Math.max(240, Math.round(rect.width || fallbackWidth));
-  const height = Math.max(190, Math.round(rect.height || fallbackHeight));
-  const dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  return { ctx, width, height };
-}
+import { prepareCanvas } from "./mc-charts.js?v=63db71e-3";
 
 function palette() {
   const styles = getComputedStyle(document.body);

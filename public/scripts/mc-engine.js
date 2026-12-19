@@ -1,4 +1,4 @@
-import { deriveGeometry, getReactionChannel } from "./physics.js";
+import { deriveGeometry, getReactionChannel } from "./physics.js?v=63db71e-3";
 
 export const DEFAULT_MC_CONFIG = Object.freeze({
   channelId: "7Li_209Bi_t_alpha",

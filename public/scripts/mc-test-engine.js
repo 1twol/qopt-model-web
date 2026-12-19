@@ -1,4 +1,4 @@
-import { REACTION, deriveGeometry } from "./physics.js";
+import { REACTION, deriveGeometry } from "./physics.js?v=63db71e-3";
 
 export const DEFAULT_TEST_CONFIG = Object.freeze({
   labEnergy: 40.02,

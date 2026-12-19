@@ -4,39 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="以擦边碰撞为中心的碰撞参数或入射最近距离高斯抽样，模拟 7Li+209Bi 的 t 转移出射角、α 动能和 212Po 激发能。">
-  <meta name="theme-color" content="#f4f6f9">
-  <title>03. 新蒙卡模拟测试 — Qopt Model</title>
+  <title>擦边转移与实验对照 — Qopt Model</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <link rel="stylesheet" href="/styles/main.css?v=20261127a">
-  <link rel="stylesheet" href="/styles/mc-test.css?v=20261215f">
-  <script type="module" src="/scripts/mc-test-app.js?v=20261215f"></script>
+  <script src="/scripts/theme.js?v=63db71e-3"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=63db71e-3">
+  <link rel="stylesheet" href="/styles/mc-test.css?v=63db71e-3">
+  <script type="module" src="/scripts/mc-test-app.js?v=63db71e-3"></script>
 </head>
 <body class="mc-page mc-test-page">
   <header class="site-header">
     <a class="wordmark" href="/" aria-label="Qopt Model 首页">
-      <span class="wordmark-mark" aria-hidden="true">Q</span>
-      <span>Qopt Model<span class="wordmark-sub">新蒙卡测试 · 03</span></span>
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
     </a>
     <nav class="site-nav" aria-label="主导航">
-      <a class="site-nav-link" href="/">01 · 转移几何图解</a>
-      <a class="site-nav-link" href="/mc/">02 · 蒙卡模拟</a>
-      <a class="site-nav-link is-active" href="/mc-test/" aria-current="page">03 · 新蒙卡模拟测试</a>
+      <a class="site-nav-link" href="/">转移图解</a>
+      <a class="site-nav-link" href="/mc/">蒙特卡洛模拟</a>
+      <a class="site-nav-link is-active" href="/mc-test/" aria-current="page">实验对照</a>
     </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
   </header>
 
   <main class="page">
-    <section class="mc-test-assumptions" aria-labelledby="test-assumptions-title">
-      <h2 id="test-assumptions-title">三个最佳转移假设</h2>
-      <div class="mc-test-assumption-grid">
-        <article><span>最近点转移</span><strong class="is-kept">保持</strong><p>t 转移发生在入射纯库仑轨道的最近点。</p></article>
-        <article><span>局域相对动能连续 T<sub>f</sub> = T<sub>i</sub></span><strong class="is-kept">保持</strong><p>由库仑能与局域相对动能连续条件计算 Q<sub>opt</sub>。</p></article>
-        <article><span>相对轨道角动量不变 L<sub>f</sub> = L<sub>i</sub></span><strong class="is-released">不保持</strong><p>允许 D<sub>i</sub> 与 D<sub>f</sub> 独立抽样，不要求二者满足固定比例。</p></article>
-      </div>
-      <p class="mc-test-conservation"><strong>总能量、总线动量和总角动量仍必须守恒。</strong>不保持 L<sub>f</sub> = L<sub>i</sub> 不是违反总角动量守恒，而是允许相对轨道角动量与 ²¹²Po* 的内部角动量重新分配。</p>
+    <section class="intro">
+      <h1>擦边转移与实验对照</h1>
+      <p class="intro-copy">以 ⁷Li + ²⁰⁹Bi 为例，比较按 <i>b</i> 或最近距离 <i>D</i><sub>i</sub> 抽样的结果。<br>对照 Cook 等人的实验图，观察 α 的能角分布和 ²¹²Po 的激发能分布。</p>
     </section>
 
-    <section class="mc-workspace" aria-label="新蒙卡模拟控制与二维分布">
-      <aside class="mc-controls" aria-label="模拟参数面板">
+    <section class="mc-workspace" aria-label="擦边转移模拟与实验对照">
+      <button type="button" class="panel-toggle" aria-expanded="false" aria-controls="settings">调整模拟参数</button>
+      <aside id="settings" class="mc-controls" aria-label="模拟参数面板">
         <div class="mc-controls-head">
           <h2>抽样与模型参数</h2>
           <button class="mc-btn mc-btn-subtle" id="test-reset" type="button">恢复默认</button>
@@ -54,7 +55,7 @@
             <input class="mc-number" id="test-r0" type="number" min="1" max="2.2" step="0.01" value="1.50">
           </div>
           <div class="mc-channel-meta" id="test-grazing-readout" aria-live="polite"></div>
-          <p class="mc-test-help">D<sub>i,g</sub> = r₀(A<sub>Li</sub><sup>1/3</sup> + A<sub>Bi</sub><sup>1/3</sup>)，θ<sub>contact,cm</sub> = 2 arctan(a<sub>i</sub>/b<sub>g</sub>) 是<strong>仅属于本模拟的入射道经典接触擦边角</strong>。它不随 d₀ 改变，也不等于论文的实验弹性散射擦边角。</p>
+          <p class="mc-test-help">D<sub>i,g</sub> = r₀(A<sub>Li</sub><sup>1/3</sup> + A<sub>Bi</sub><sup>1/3</sup>)，θ<sub>contact,cm</sub> = 2 arctan(a<sub>i</sub>/b<sub>g</sub>) 是按接触距离计算的入射道擦边角，与 d₀ 无关。</p>
         </div>
 
         <div class="mc-control-group">
@@ -111,7 +112,7 @@
             <span class="mc-field-label">基态反应能 Q<sub>gg</sub>（固定）</span>
             <output class="mc-test-fixed" id="test-qgg">4.593008 MeV · AME2020</output>
           </div>
-          <p class="mc-test-help">Q<sub>gg</sub> 是反应前后各核基态的质量差，不是激发能，也不随 b、d 改变。模型输出 E<sub>x</sub>(²¹²Po*) = Q<sub>gg</sub> − Q<sub>opt</sub>；负 E<sub>x</sub> 不另作物理解剔除。</p>
+          <p class="mc-test-help">Q<sub>gg</sub> 由反应前后各核的基态质量差确定。模型输出 E<sub>x</sub>(²¹²Po*) = Q<sub>gg</sub> − Q<sub>opt</sub>；统计时保留 E<sub>x</sub> 为负的计算结果。</p>
         </div>
 
         <div class="mc-control-group">
@@ -139,16 +140,15 @@
       <div class="mc-stage">
         <div class="mc-stage-toolbar">
           <div class="mc-stage-title">
-            <span class="figure-index">图 01 / 模型与论文实验参考</span>
+            <span class="figure-index">图 01 / 模拟与实验</span>
             <h2 id="test-stage-heading">⁷Li + ²⁰⁹Bi · 40.02 MeV</h2>
           </div>
           <div class="mc-stage-actions">
             <div class="diagram-mode-switch" role="group" aria-label="热力图色阶标尺">
-              <button class="diagram-mode is-selected" type="button" data-test-scale="log" aria-pressed="true">对数 log</button>
-              <button class="diagram-mode" type="button" data-test-scale="linear" aria-pressed="false">线性 linear</button>
+              <button class="diagram-mode is-selected" type="button" data-test-scale="log" aria-pressed="true">对数</button>
+              <button class="diagram-mode" type="button" data-test-scale="linear" aria-pressed="false">线性</button>
             </div>
-            <button class="mc-toggle-pill is-selected" id="test-toggle-curves" type="button" aria-pressed="true">解析对照线</button>
-            <button class="mc-btn" id="test-theme" type="button" aria-pressed="false">深色模式</button>
+            <button class="mc-toggle-pill is-selected" id="test-toggle-curves" type="button" aria-pressed="true">参考曲线</button>
             <button class="mc-btn" id="test-export-png" type="button">导出 PNG</button>
             <button class="mc-btn" id="test-export-csv" type="button">导出 CSV</button>
           </div>
@@ -156,68 +156,90 @@
 
         <div class="mc-test-figure-pair">
           <article class="mc-test-model-figure">
-            <div class="mc-test-panel-label"><strong>图 1(a) · 模型：α 角度—动能分布</strong><span>x：θ<sub>lab</sub> = 0–180° · y：E<sub>α</sub> = 0–60 MeV</span></div>
-            <div class="mc-heatmap-frame">
+            <div class="mc-test-panel-label"><strong>图 1(a) · 模拟 · α 能角分布</strong><span>x：θ<sub>lab</sub> = 0–180° · y：E<sub>α</sub> = 0–60 MeV</span></div>
+            <div class="mc-test-plot-box mc-heatmap-frame">
               <canvas class="mc-heatmap-canvas" id="test-heatmap" aria-label="图 1(a)：α 实验室出射角与动能二维模型分布"></canvas>
+            </div>
+            <div class="mc-test-fig-footer">
               <div class="mc-curve-legend">
                 <div class="mc-legend-items">
                   <span class="mc-legend-item"><span class="mc-swatch-solid" aria-hidden="true"></span><span id="test-legend-d0">固定 d = 1.00 fm</span></span>
                   <span class="mc-legend-item"><span class="mc-swatch-dashed" aria-hidden="true"></span><span>d = 0 参考线</span></span>
                   <span class="mc-legend-item"><span class="mc-swatch-grazing" aria-hidden="true"></span><span id="test-legend-grazing">擦边参考 α 出射角 θ_α,g(d₀)</span></span>
                 </div>
-                <span class="mc-hover-readout" id="test-hover">移动光标查看格点计数</span>
+                <span class="mc-hover-readout" id="test-hover">指向或轻触图中任意位置查看计数</span>
               </div>
             </div>
           </article>
           <figure class="mc-test-reference">
-            <figcaption><strong>图 1(b) · 论文实验参考（原图 1b）</strong><span>x：θ<sub>lab</sub> = 0–180° · y：E<sub>α</sub> = 0–60 MeV · E<sub>c.m.</sub> = 38.72 MeV</span></figcaption>
-            <img src="/assets/prl-2019-fig1b.png" width="1326" height="772" alt="Phys. Rev. Lett. 122, 102501 图 1(b)：无伴随 α 的出射角与动能双微分截面，横轴 0 到 180 度，纵轴 0 到 60 MeV">
-            <p>K. J. Cook 等，Phys. Rev. Lett. 122, 102501 (2019)。用户提供的原图裁切。<strong>实验弹性散射擦边角仅属于此图：</strong>dσ<sub>elas</sub>/dσ<sub>Ruth</sub> = 0.5，与 d₀ 无关。</p>
-          </figure>
-        </div>
-        <p class="mc-test-footnote">图 1(a)、1(b) 固定使用相同的 x、y 坐标窗口；窗口外事件仍进入统计，但不显示在二维图内。左图色阶为模型计数，右图为实验双微分截面，不比较绝对高度。左图竖线称为<strong>擦边参考 α 出射角</strong>，记为 θ<sub>α,g</sub>(d₀) = θ<sub>α</sub>(b = b<sub>g</sub>, d = d₀)，随 d₀ 改变；它不是实验弹性散射擦边角，也不是左侧参数栏的 θ<sub>contact,cm</sub>。</p>
-
-        <div class="mc-test-figure-pair mc-test-figure-row">
-          <article class="mc-card mc-test-model-figure">
-            <div class="mc-card-head"><h3>图 1(c) · 模型输出：²¹²Po* 激发能</h3><span class="mc-card-meta" id="test-ex-meta">--</span></div>
-            <div class="mc-test-ex-controls">
-              <label for="test-ex-binwidth">bin 宽 ΔQ = ΔE<sub>x</sub> (MeV)</label>
-              <select id="test-ex-binwidth">
-                <option value="0.1">0.10</option>
-                <option value="0.2">0.20</option>
-                <option value="0.25">0.25</option>
-                <option value="0.3125" selected>0.3125</option>
-                <option value="0.5">0.50</option>
-                <option value="1">1.00</option>
-              </select>
-              <button class="mc-btn mc-btn-subtle" id="test-export-ex-png" type="button">输出 PNG</button>
-              <button class="mc-btn mc-btn-subtle" id="test-export-ex-csv" type="button">输出 CSV</button>
+            <figcaption><strong>图 1(b) · 实验（原图 1b）</strong><span>x：θ<sub>lab</sub> = 0–180° · y：E<sub>α</sub> = 0–60 MeV · E<sub>c.m.</sub> = 38.72 MeV</span></figcaption>
+            <div class="mc-test-plot-box">
+              <img decoding="async" loading="lazy" src="/assets/prl-2019-fig1b.png" width="1326" height="772" alt="Phys. Rev. Lett. 122, 102501 图 1(b)：无伴随 α 的出射角与动能双微分截面，横轴 0 到 180 度，纵轴 0 到 60 MeV">
             </div>
-            <p class="mc-test-help" id="test-ex-shape">--</p>
-            <canvas class="mc-mini-canvas mc-test-ex-canvas" id="test-hist-ex" aria-label="图 1(c)：模型 212Po 激发能分布，下轴 Qopt，上轴 Ex"></canvas>
-            <p class="mc-test-help">下轴 Q<sub>opt</sub> = −25–5 MeV；上轴 E<sub>x</sub> = Q<sub>gg</sub> − Q<sub>opt</sub>，向左增大。纵轴为每个 bin 的事件计数。</p>
-          </article>
-          <figure class="mc-test-reference mc-test-reference-ex">
-            <figcaption><strong>图 1(d) · 论文实验参考（原图 2）</strong><span>下轴 Q = −25–5 MeV · 顶轴 E<sub>x</sub> 向左增大</span></figcaption>
-            <img src="/assets/prl-2019-fig2.png" width="930" height="640" alt="Phys. Rev. Lett. 122, 102501 图 2：Q 值与 212Po 激发能分布">
-            <p>K. J. Cook 等，Phys. Rev. Lett. 122, 102501 (2019)。原图裁切。</p>
-            <p class="mc-test-help"><strong>主比较量（图像数字化近似）：</strong>Q<sub>pk</sub> ≈ −15.77 MeV（E<sub>x,pk</sub> ≈ 20.36 MeV） · FWHM ≈ 8.31 MeV<br>Q<sub>L</sub> ≈ −19.28 MeV · Q<sub>R</sub> ≈ −10.97 MeV</p>
+            <div class="mc-test-fig-footer">
+              <p>K. J. Cook 等，<a href="https://doi.org/10.1103/PhysRevLett.122.102501">Phys. Rev. Lett. 122, 102501 (2019)</a>。<strong>实验擦边角的定义为 </strong>dσ<sub>elas</sub>/dσ<sub>Ruth</sub> = 0.5，与 d₀ 无关。</p>
+            </div>
           </figure>
         </div>
-        <p class="mc-test-footnote">图 1(c)、1(d) 使用同一 Q 窗口及对应的 E<sub>x</sub> 映射；改变 bin 宽只重新分箱，不重新抽样。窗口外事件不进入直方图、CSV 或主比较量计算。论文纵轴为 dσ/dQ，模型纵轴为计数，只比较峰位、左右半高点和 FWHM。</p>
+        <p class="mc-test-footnote">两图的坐标范围相同，色标分别表示模拟计数和实验双微分截面。模拟图的竖线标出 b = b<sub>g</sub>、d = d₀ 时的 α 出射角。超出坐标范围的事件仍计入统计。</p>
 
+        <div class="mc-test-ex-controls">
+          <label for="test-ex-binwidth">区间宽度 ΔQ = ΔE<sub>x</sub> (MeV)</label>
+          <select id="test-ex-binwidth">
+            <option value="0.1">0.10</option>
+            <option value="0.2">0.20</option>
+            <option value="0.25">0.25</option>
+            <option value="0.3125" selected>0.3125</option>
+            <option value="0.5">0.50</option>
+            <option value="1">1.00</option>
+          </select>
+          <button class="mc-btn mc-btn-subtle" id="test-export-ex-png" type="button">输出 PNG</button>
+          <button class="mc-btn mc-btn-subtle" id="test-export-ex-csv" type="button">输出 CSV</button>
+        </div>
         <div class="mc-test-figure-pair mc-test-figure-row">
-          <article class="mc-card mc-test-model-figure">
-            <div class="mc-card-head"><h3>图 1(e) · 模型输出：α 角分布</h3><span class="mc-card-meta" id="test-angular-meta">--</span></div>
-            <p class="mc-test-help" id="test-angular-shape">--</p>
-            <canvas class="mc-mini-canvas mc-test-ex-canvas" id="test-hist-angular" aria-label="图 1(e)：模型 alpha 角分布，横轴 0 到 180 度，纵轴为归一化 dN/dθ"></canvas>
-            <p class="mc-test-help">x：θ<sub>lab</sub> = 0–180°；y：归一化 dN/dθ = 10<sup>−1</sup>–10<sup>2</sup>，对数坐标。每个 bin 为 2°，模型计数按峰值归一化到 100。</p>
+          <article class="mc-test-model-figure">
+            <div class="mc-test-panel-label"><strong>图 1(c) · 模拟 · ²¹²Po* 激发能</strong><span id="test-ex-meta">--</span></div>
+            <div class="mc-test-plot-box">
+              <canvas class="mc-mini-canvas mc-test-ex-canvas" id="test-hist-ex" aria-label="图 1(c)：模型 212Po 激发能分布，下轴 Qopt，上轴 Ex"></canvas>
+            </div>
+            <div class="mc-test-fig-footer">
+              <p class="mc-test-help" id="test-ex-shape">--</p>
+              <p class="mc-test-help">下轴 Q<sub>opt</sub> = −25–5 MeV；上轴 E<sub>x</sub> = Q<sub>gg</sub> − Q<sub>opt</sub>，向左增大。纵轴为每个区间的事件计数。</p>
+            </div>
           </article>
           <figure class="mc-test-reference">
-            <figcaption><strong>图 1(f) · 论文实验参考（原图 1d）</strong><span>x：θ<sub>lab</sub> = 0–180° · y：dσ/dΩ = 10<sup>−1</sup>–10<sup>2</sup> mb sr<sup>−1</sup>，对数坐标</span></figcaption>
-            <img src="/assets/prl-2019-fig1d.png" width="1276" height="870" alt="Phys. Rev. Lett. 122, 102501 图 1(d)：无伴随 α 与 NCBU α 的角分布及模型曲线，横轴 0 到 180 度，纵轴为对数微分截面">
-            <p>K. J. Cook 等，Phys. Rev. Lett. 122, 102501 (2019)。用户提供的原图裁切。</p>
-            <p class="mc-test-help"><strong>主比较量（图像数字化近似，已转为 dσ/dθ）：</strong>θ<sub>pk</sub> ≈ 65.9° · FWHM ≈ 47.1°<br>θ<sub>L</sub> ≈ 45.3° · θ<sub>R</sub> ≈ 92.4°</p>
+            <figcaption><strong>图 1(d) · 实验（原图 2）</strong><span>下轴 Q = −25–5 MeV · 顶轴 E<sub>x</sub> 向左增大</span></figcaption>
+            <div class="mc-test-plot-box">
+              <img decoding="async" loading="lazy" src="/assets/prl-2019-fig2.png" width="930" height="640" alt="Phys. Rev. Lett. 122, 102501 图 2：Q 值与 212Po 激发能分布">
+            </div>
+            <div class="mc-test-fig-footer">
+              <p>K. J. Cook 等，<a href="https://doi.org/10.1103/PhysRevLett.122.102501">Phys. Rev. Lett. 122, 102501 (2019)</a>。</p>
+              <p class="mc-test-help"><strong>主比较量（图像数字化近似）：</strong>Q<sub>pk</sub> ≈ −15.77 MeV（E<sub>x,pk</sub> ≈ 20.36 MeV） · FWHM ≈ 8.31 MeV<br>Q<sub>L</sub> ≈ −19.28 MeV · Q<sub>R</sub> ≈ −10.97 MeV</p>
+            </div>
+          </figure>
+        </div>
+        <p class="mc-test-footnote">图 1(c)、1(d) 使用同一 Q 窗口及对应的 E<sub>x</sub> 映射；改变分箱宽度只重新分箱，不重新抽样。窗口外事件不进入直方图、CSV 或主比较量计算。论文纵轴为 dσ/dQ，模型纵轴为计数，只比较峰位、左右半高点和 FWHM。</p>
+
+        <div class="mc-test-figure-pair mc-test-figure-row">
+          <article class="mc-test-model-figure">
+            <div class="mc-test-panel-label"><strong>图 1(e) · 模拟 · α 角分布</strong><span id="test-angular-meta">--</span></div>
+            <div class="mc-test-plot-box">
+              <canvas class="mc-mini-canvas mc-test-ex-canvas" id="test-hist-angular" aria-label="图 1(e)：模型 alpha 角分布，横轴 0 到 180 度，纵轴为归一化 dN/dθ"></canvas>
+            </div>
+            <div class="mc-test-fig-footer">
+              <p class="mc-test-help" id="test-angular-shape">--</p>
+              <p class="mc-test-help">x：θ<sub>lab</sub> = 0–180°；y：归一化 dN/dθ = 10<sup>−1</sup>–10<sup>2</sup>，对数坐标。每个区间为 2°，模型计数按峰值归一化到 100。</p>
+            </div>
+          </article>
+          <figure class="mc-test-reference">
+            <figcaption><strong>图 1(f) · 实验（原图 1d）</strong><span>x：θ<sub>lab</sub> = 0–180° · y：dσ/dΩ = 10<sup>−1</sup>–10<sup>2</sup> mb sr<sup>−1</sup>，对数坐标</span></figcaption>
+            <div class="mc-test-plot-box">
+              <img decoding="async" loading="lazy" src="/assets/prl-2019-fig1d.png" width="1276" height="870" alt="Phys. Rev. Lett. 122, 102501 图 1(d)：无伴随 α 与 NCBU α 的角分布及模型曲线，横轴 0 到 180 度，纵轴为对数微分截面">
+            </div>
+            <div class="mc-test-fig-footer">
+              <p>K. J. Cook 等，<a href="https://doi.org/10.1103/PhysRevLett.122.102501">Phys. Rev. Lett. 122, 102501 (2019)</a>。</p>
+              <p class="mc-test-help"><strong>主比较量（图像数字化近似，已转为 dσ/dθ）：</strong>θ<sub>pk</sub> ≈ 65.9° · FWHM ≈ 47.1°<br>θ<sub>L</sub> ≈ 45.3° · θ<sub>R</sub> ≈ 92.4°</p>
+            </div>
           </figure>
         </div>
         <p class="mc-test-footnote">模型为每单位角度 dN/dθ。用于数值比较的实验橙色 unaccompanied α 点已乘以 2πsinθ，从 dσ/dΩ 转为 dσ/dθ；实验图片本身仍显示原纵轴。两图只比较峰位、左右半高点和 FWHM，不比较绝对截面。</p>
@@ -226,7 +248,7 @@
 
     <section class="mc-section" aria-labelledby="test-sampling-title">
       <div class="section-heading">
-        <div><span class="section-number">图 02 · 直接抽样法（direct sampling）</span><h2 id="test-sampling-title">输入高斯抽样分布</h2></div>
+        <div><span class="section-number">图 02 · 高斯抽样</span><h2 id="test-sampling-title">抽样结果</h2></div>
         <p><strong>Box–Muller 变换法（Box–Muller transform）</strong>：以 Mulberry32 伪随机数生成器产生均匀伪随机数，再经 Box–Muller 变换生成高斯随机变量。b 或 D<sub>i</sub> 与 d 分别独立抽样；主模拟不使用接受–拒绝抽样，也不叠加径向权重或转移概率权重。下方统计均基于运动学筛选前的全部样本；抽样 σ 使用除以 N 的总体标准差，与输入高斯参数直接对应。</p>
       </div>
       <p class="mc-test-sampling-note" id="test-sampling-note"></p>
@@ -253,9 +275,18 @@
       </div>
     </section>
 
+    <section class="mc-test-assumptions" aria-labelledby="test-assumptions-title">
+      <h2 id="test-assumptions-title">转移点的模型假设</h2>
+      <div class="mc-test-assumption-grid">
+        <article><span>最近点转移</span><strong class="is-kept">保持</strong><p>t 转移发生在入射纯库仑轨道的最近点。</p></article>
+        <article><span>局域相对动能连续 T<sub>f</sub> = T<sub>i</sub></span><strong class="is-kept">保持</strong><p>由库仑能与局域相对动能连续条件计算 Q<sub>opt</sub>。</p></article>
+        <article><span>相对轨道角动量不变 L<sub>f</sub> = L<sub>i</sub></span><strong class="is-released">不保持</strong><p>独立抽取 d，由 D<sub>f</sub> = D<sub>i</sub> + d 确定出射最近距离。</p></article>
+      </div>
+      <p class="mc-test-conservation">总角动量守恒。相对轨道角动量可与剩余核的内部角动量交换。</p>
+    </section>
     <section class="mc-section" aria-labelledby="test-method-title">
       <div class="section-heading">
-        <div><span class="section-number">03 · 方法与概念边界</span><h2 id="test-method-title">本页怎样生成每一个事件</h2></div>
+        <div><span class="section-number">03 · 计算方法</span><h2 id="test-method-title">事件生成过程</h2></div>
       </div>
       <div class="mc-method-flow mc-test-flow">
         <article class="mc-step-card"><span class="mc-step-num">STEP 01</span><h3>选定主抽样变量</h3><p>按 b：以 b<sub>g</sub> 为高斯峰位；按 D<sub>i</sub>：直接指定 D<sub>i,0</sub> 和宽度，再反演 b。两种模式互斥。</p><span class="mc-step-state" id="test-flow-sampling">b ~ N(b<sub>g</sub>, σ<sub>b</sub>²)</span></article>
@@ -266,27 +297,27 @@
 
       <div class="mc-test-concepts">
         <article>
-          <h3>02 中“径向抽样权重”是什么？</h3>
-          <p>“几何截面 2π|b|”用 b = b<sub>max</sub>√u 抽样，使单位 b 区间的事件数随 b 增加，对应均匀入射面积；“纯均匀 b”用 b = b<sub>max</sub>u。两者都是<strong>样本怎样生成</strong>的测度，不是某个事件真实发生转移的概率。若目标已经是“以擦边 b<sub>g</sub> 为中心的高斯样本”，就不需要再引入这两个选项。</p>
+          <h3>面积抽样 2π|b|</h3>
+          <p>在<a href="/mc/">蒙特卡洛模拟</a>中，面积抽样取 b = b<sub>max</sub>√u，均匀抽样取 b = b<sub>max</sub>u。这里的 u 是 0 到 1 之间的均匀随机数。面积抽样让每个入射面积元等概率出现，因此较远的 b 对应更大的面积和更高的抽样概率。</p>
         </article>
         <article>
-          <h3>02 中 P<sub>tr</sub>(D<sub>i</sub>) 是什么？</h3>
-          <p>它是在已有 (b,d) 样本上再乘的<strong>事件权重</strong>，例如 exp[−(D<sub>i</sub>−R<sub>g</sub>)²/(2σ²)]，让靠近擦边距离的事件贡献更大。若先按宽区域几何抽样再乘高斯窗，与直接高斯抽样的解释不同；把二者混称为一次“转移概率”会重复或模糊擦边集中的来源。本页只保留直接高斯抽样。</p>
+          <h3>转移概率 P<sub>tr</sub>(D<sub>i</sub>)</h3>
+          <p>在蒙特卡洛模拟页，转移概率决定每个事件对计数的贡献。本页直接在擦边位置附近进行高斯抽样，每个有效事件计一次。</p>
         </article>
       </div>
 
       <section class="scope-section">
-        <div class="scope-heading"><span class="section-number">模型边界</span><h2>用于检验展宽机制，不等于拟合实验产额</h2></div>
+        <div class="scope-heading"><span class="section-number">模型边界</span><h2>模拟与实验的比较范围</h2></div>
         <div class="scope-content">
-          <p><strong>输出是条件运动学分布：</strong>本页模拟“若在这些 (b,d) 处发生 t 转移，α 的角度、动能和 ²¹²Po* 激发能如何分布”。它没有计算实际转移概率、吸收、熔合竞争或实验探测效率，不能据此给出反应道截面。</p>
-          <p><strong>论文图仅作视觉对照：</strong>论文图 1(b)、1(d) 与图 2 已作为原文参考图载入，但尚未数字化实验数据点。当前彩色二维分布、激发能直方图与 α 角分布全部是模型输出，不能把视觉接近表述为实验拟合优度。</p>
+          <p>给定 t 转移发生时的 b 和 d，模型计算 α 的出射角、动能和 ²¹²Po 的激发能。计算未考虑实际转移概率、熔合竞争和探测效率。</p>
+          <p>论文中的峰位和半高全宽由图像估读，仅用于比较分布形状。页面未对实验数据做拟合。</p>
         </div>
       </section>
     </section>
 
     <details class="mc-section mc-test-consistency" id="test-consistency">
       <summary>
-        <span><span class="section-number">算法自检 · 只比较反冲距离 d</span><span class="mc-test-consistency-title" id="test-consistency-title">直接高斯抽样与接受–拒绝蒙卡是否一致？</span></span>
+        <span><span class="section-number">算法自检 · 只比较反冲距离 d</span><span class="mc-test-consistency-title" id="test-consistency-title">两种高斯抽样方法的比较</span></span>
         <span class="mc-test-summary-action">展开 / 收起</span>
       </summary>
       <div class="mc-test-consistency-body">
@@ -306,6 +337,6 @@
     </details>
   </main>
 
-  <footer class="site-footer"><span>Qopt Model · 03 新蒙卡模拟测试</span><span>浏览器本地计算 · 无外部运行时请求</span></footer>
+  <footer class="site-footer"><span>Qopt Model · 擦边转移与实验对照</span><span>浏览器本地计算</span></footer>
 </body>
 </html>
