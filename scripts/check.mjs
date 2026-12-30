@@ -3,6 +3,9 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createStaticServer } from "./lib/static-server.mjs";
+import { checkResearch } from "./research/check.mjs";
+import { checkMotion } from "./research/motion-check.mjs";
+import { checkOverview } from "./research/overview-check.mjs";
 
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const publicDir = path.join(projectRoot, "public");
@@ -32,14 +35,21 @@ async function readProjectFile(relativePath) {
 }
 
 const EXTRA_MODULES = [
-  "theme", "simulation-ui", "mc-test-app", "mc-test-charts", "mc-test-engine", "comparison-worker"
+  "theme", "simulation-ui", "mc-test-app", "mc-test-charts", "mc-test-engine", "comparison-worker",
+  "research", "research-math", "research-data", "motion", "motion-math", "motion-data", "overview"
 ].map(name => `public/scripts/${name}.js`);
-const EXTRA_RESOURCES = [...EXTRA_MODULES, "public/styles/mc-test.css"];
+const EXTRA_RESOURCES = [...EXTRA_MODULES, "public/styles/mc-test.css", "public/styles/research.css", "public/styles/motion.css", "public/styles/overview.css"];
+const RESEARCH_SOURCES = ["build.mjs", "check.mjs", "summary.json", "README.md", "motion-build.mjs",
+  "motion-check.mjs", "motion.json", "node-profile.json", "overview-check.mjs"].map(v => "scripts/research/"+v);
 const FIGURES = ["fig1b", "fig1d", "fig2"].map(name => `public/assets/prl-2019-${name}.png`);
 const REQUIRED_FILES = [
   ...EXTRA_RESOURCES,
   ...FIGURES,
   "public/mc-test/index.html",
+  "public/research/index.html",
+  "public/research/geometry/index.html",
+  "public/research/motion/index.html",
+  ...RESEARCH_SOURCES,
   ".editorconfig",
   ".github/workflows/ci.yml",
   ".gitignore",
@@ -70,7 +80,8 @@ const REQUIRED_FILES = [
   "scripts/serve.mjs"
 ];
 
-const HTML_PAGES = ["public/index.html", "public/mc/index.html", "public/mc-test/index.html", "public/404.html"];
+const HTML_PAGES = ["public/index.html", "public/mc/index.html", "public/mc-test/index.html", "public/research/index.html",
+  "public/research/geometry/index.html", "public/research/motion/index.html", "public/404.html"];
 
 await check("必需文件存在且非空", async () => {
   for (const relativePath of REQUIRED_FILES) {
@@ -262,6 +273,21 @@ await check("模拟分批计算一致性", async () => {
   return "擦边加权、b 抽样、最近距离抽样";
 });
 
+await check("空间构型研究", checkResearch);
+await check("反冲距离与内部动量", checkMotion);
+await check("研究总览与跨篇导航", checkOverview);
+
+await check("主导航与研究入口", async () => {
+  for (const page of HTML_PAGES.filter(file => !file.endsWith("404.html"))) {
+    const html = await readProjectFile(page);
+    const nav = html.match(/<nav class="site-nav"[\s\S]*?<\/nav>/)?.[0] ?? "";
+    for(const url of ["/", "/mc/", "/mc-test/", "/research/"]) {
+      assert(nav.includes('href="'+url+'"'), page + ": 缺少 " + url);
+    }
+    assert((nav.match(/aria-current="page"/g)||[]).length === 1, page + ": 当前页不唯一");
+  }
+});
+
 await check("HTML 基本结构", async () => {
   for (const page of HTML_PAGES) {
     const html = await readProjectFile(page);
@@ -399,6 +425,7 @@ await check("无密钥特征", async () => {
     "docs/DEPLOYMENT.md",
     "docs/TESTING.md",
     ...HTML_PAGES,
+    ...RESEARCH_SOURCES,
     "public/_headers",
     ...EXTRA_RESOURCES,
     "public/styles/main.css",
@@ -446,6 +473,15 @@ await check("本地 HTTP 冒烟", async () => {
     { path: "/", status: 200, type: "text/html", includes: "Qopt Model" },
     { path: "/mc/", status: 200, type: "text/html", includes: "出射能量与角度分布" },
     { path: "/mc-test/", status: 200, type: "text/html", includes: "擦边转移与实验对照" },
+    { path: "/research/", status: 200, type: "text/html", includes: "从锂核内部看激发能谱" },
+    { path: "/research/geometry/", status: 200, type: "text/html", includes: "反冲距离 d 从哪里来" },
+    { path: "/styles/overview.css", status: 200, type: "text/css" },
+    { path: "/research/motion/", status: 200, type: "text/html", includes: "反冲距离与费米运动" },
+    { path: "/styles/motion.css", status: 200, type: "text/css" },
+    { path: "/scripts/research/motion.json", status: 404, type: "text/html" },
+    { path: "/scripts/research/node-profile.json", status: 404, type: "text/html" },
+    { path: "/styles/research.css", status: 200, type: "text/css" },
+    { path: "/scripts/research/summary.json", status: 404, type: "text/html" },
     ...EXTRA_MODULES.map(file => ({ path: file.slice(6), status: 200, type: "text/javascript" })),
     ...FIGURES.map(file => ({ path: file.slice(6), status: 200, type: "image/png" })),
     { path: "/styles/mc-test.css", status: 200, type: "text/css" },

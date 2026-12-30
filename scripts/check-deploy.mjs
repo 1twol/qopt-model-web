@@ -38,7 +38,11 @@ const relativeOutput = path.relative(projectRoot, outputDir);
 assert(!relativeOutput.startsWith(".."), "pages_build_output_dir 必须位于仓库内");
 assert(relativeOutput === "public", `pages_build_output_dir 必须为 public，当前为 ${relativeOutput}`);
 
-for (const file of ["index.html", "404.html", "_headers", "styles/main.css", "scripts/app.js"]) {
+for (const file of ["index.html", "404.html", "_headers", "styles/main.css", "scripts/app.js",
+  "research/index.html", "styles/overview.css", "scripts/overview.js", "research/geometry/index.html",
+  "styles/research.css", "scripts/research.js", "scripts/research-math.js",
+  "scripts/research-data.js", "research/motion/index.html", "styles/motion.css",
+  "scripts/motion.js", "scripts/motion-math.js", "scripts/motion-data.js"]) {
   const info = await stat(path.join(outputDir, file)).catch(() => null);
   assert(info?.isFile(), `缺少部署文件：public/${file}`);
 }

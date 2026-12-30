@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>反冲距离与费米运动 · Qopt Model 研究记录 02</title>
+  <meta name="description" content="从同一个 ⁷Li 内部波函数推算反冲距离和切向动量的分布。选一段 d，查看动量展宽，再对照三条铌靶激发谱。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/scripts/theme.js?v=research1-0"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=research1-0">
+  <link rel="stylesheet" href="/styles/research.css?v=research1-0">
+  <link rel="stylesheet" href="/styles/motion.css?v=research1-0">
+  <script type="module" src="/scripts/motion.js?v=research1-0"></script>
+</head>
+<body class="research motion">
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Qopt Model 首页">
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a class="site-nav-link" href="/">转移图解</a>
+      <a class="site-nav-link" href="/mc/">蒙特卡洛模拟</a>
+      <a class="site-nav-link" href="/mc-test/">实验对照</a>
+      <a class="site-nav-link is-active" href="/research/" aria-current="page">研究记录</a>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="notebook" id="start">
+    <header class="opening">
+      <div class="kicker"><a href="/research/">← 研究总览</a><span>02 · 内部运动</span><a href="/research/geometry/">上一篇　空间构型</a></div>
+      <h1><span>反冲距离和动量展宽，</span><span>能一起算吗？</span></h1>
+      <p>上一篇看 α 和氚核 t 在哪里。这一篇看它们在锂核里怎样相对运动。这里说的“费米运动”指两个团簇的相对运动，和单个核子在核内的运动要分开。<br><strong>选定空间筛选方式和波函数的相位，就能一起计算反冲距离 <i>d</i> 和内部切向动量的分布。</strong>它们能解释多少实验谱宽，还要看转移时动量怎样传给 α。</p>
+      <nav class="contents" aria-label="本页目录">
+        <a href="#pair">01　选一段 d</a>
+        <a href="#bridge">02　从波函数到动量</a>
+        <a href="#test">03　对照实验</a>
+        <a href="#limits">04　哪些问题还没解决</a>
+      </nav>
+    </header>
+    <noscript>本页的图表需要 JavaScript。计算显示，较大 d 的构型往往有较窄的内部切向动量分布。其与出口动量的关系还需检验。</noscript>
+
+    <section id="pair" class="chapter first" aria-labelledby="pair-title">
+      <div class="chapter-head"><div class="step">01</div><div>
+        <h2 id="pair-title">同一条入射轨道，不同的内部运动</h2>
+        <p>靶心到锂核质心相距 <i>R</i>。转移后，α 到新重核质心相距 <i>D</i>。选一段 <i>d</i> = <i>D</i> − <i>R</i>，看切向动量 <i>q</i> 有多分散。</p>
+      </div></div>
+      <div class="plate">
+        <div class="plate-bar">
+          <span class="plate-title">铌靶 · 转移瞬间</span>
+          <label class="inline-field" for="radius">入口距离 R
+            <select id="radius"><option value="0">8.0 fm</option><option value="1" selected>9.5 fm</option>
+              <option value="2">11.0 fm</option><option value="3">14.0 fm</option></select>
+          </label>
+          <label class="inline-field" for="filter">空间选择
+            <select id="filter"><option value="finite">考虑氚的大小</option><option value="point">只看氚中心</option>
+              <option value="finite2">加强表面选择</option><option value="random">不作选择</option></select>
+          </label>
+          <button type="button" id="reset-pair" class="quiet">恢复初始值</button>
+        </div>
+        <div class="paired-grid">
+          <div class="bands">
+            <h3>哪些距离更常见？</h3>
+            <p class="small">选择任一行 · 同一组构型合计 100%</p>
+            <div id="band-buttons" role="group" aria-label="按反冲距离 d 分组，单位 fm"></div>
+            <p class="distribution" id="d-totals"></p>
+          </div>
+          <figure class="motion-plot">
+            <div class="head-line"><h3>切向动量的分布</h3><span class="unit">模型计算</span></div>
+            <div class="scale-value"><strong id="width-value"></strong><span> MeV/c</span> <span class="small"> · 有符号 q 的标准差</span></div>
+            <div class="motion-legend"><span class="swatch bar" id="picked-band"></span><span class="swatch dashed">全部构型</span></div>
+            <svg class="plot-q" id="q-chart" role="img" aria-label="所选距离段与全部构型的切向动量大小分布"></svg>
+            <figcaption>横轴只看大小，正负方向合并。每组单独归一，最后一格包含所有 ≥ 240 MeV/c 的值。</figcaption>
+          </figure>
+        </div>
+        <div class="result-strip" aria-live="polite"><p id="pair-reading"></p><p id="space-reading"></p></div>
+      </div>
+      <p class="motion-copy"><strong>看宽度，也要看这一组有多少。</strong> 初始设置下，<i>d</i> 在 0–1 fm 时宽度约 103 MeV/c，2–3 fm 时约 60 MeV/c。两组的正、负方向都对称，平均动量分量都为零。如果只看平均值，就会漏掉这种联系。</p>
+      <details id="variance">
+        <summary>哪些构型把分布拉宽了？</summary>
+        <div class="prose">
+          <p id="variance-reading"></p>
+          <table class="motion-table">
+            <caption id="variance-caption">反冲距离分组</caption>
+            <thead><tr><th scope="col">距离段</th><th scope="col">构型占比</th><th scope="col">方差贡献</th></tr></thead>
+            <tbody id="variance-rows"></tbody>
+          </table>
+          <p>这里的方差是动量宽度的平方。各组的平均动量都为零，所以每组对总方差的贡献占比等于「构型占比 × 该组宽度² ÷ 全部宽度²」。一个较少见的构型，如果动量分得很散，也能明显拉宽整体分布。</p>
+          <p>表内计入负的 d。这里统计的是转移瞬间的内部运动，后面还要经过出射运动学和实验能窗的选择。</p>
+        </div>
+      </details>
+      <details>
+        <summary>为什么较大的 d 常伴随较窄的动量分布？</summary>
+        <div class="prose">
+          <p>要让两个质心间的距离增加得多，原来 α 和 t 就得隔得够远。设内部间距为 s，质心几何要求 s ≥ |d + (1 − c)R| / β。铌靶的 c = 93/96，β = 25/56。R = 9.5 fm 时，d ≥ 2 fm 就需要 s 至少约为 5.15 fm。</p>
+          <p>这会排除一批内部间距短、波函数变化快的构型。初始设置下，0–1 fm 这一组的平均内部间距是 3.46 fm，2–3 fm 这一组为 6.40 fm。后一组约 61% 的权重来自 s ≥ 6 fm 的外推段。这个趋势取决于波函数和空间选择，不能简单写成 d 与动量宽度成反比。</p>
+        </div>
+      </details>
+      <details id="node-test">
+        <summary>在哪一段，波函数变化特别快？</summary>
+        <div class="prose">
+          <p>想象一条曲线穿过横轴。过零点叫作节点，曲线的高度为零，斜率却可以很大。计算空间概率要看波函数有多高，计算动量方差还要看它沿切线变化得多快。</p>
+          <p id="node-distance"></p>
+          <p id="node-reading"></p>
+          <table class="motion-table">
+            <caption id="node-caption"></caption>
+            <thead><tr><th scope="col">节点两侧</th><th scope="col">空间概率</th><th scope="col">导数积分占比</th></tr></thead>
+            <tbody id="node-rows"></tbody>
+          </table>
+          <p>上表按内部间距 s 把积分分段，覆盖全部 d。右列计算各段的切向导数模平方占总积分的比例。s 和切向动量不能同时精确指定，不能给这一段的事件逐个贴上“大动量”的标签。</p>
+          <p>这里没有删去节点附近的构型。我们用公式直接求导，又让坐标沿圆周前后移动一小步，用两侧的差值核算。初始条件下，两种算法算出的右列中间值相差不到 0.001 个百分点。</p>
+        </div>
+      </details>
+      <details>
+        <summary>各组选了什么？为什么有负的 d？</summary>
+        <div class="prose">
+          <p>当 α 在靶核一侧时，转移后的相对距离可以缩短，所以 d 可为负值。每行给出该区间在当前 R 和选择规则下的条件概率。各区间含左端点、不含右端点。最后一行是全部构型的汇总。</p>
+          <p>“不作选择”保留未极化的内部构型。“只看氚中心”按铌靶表面分布的梯度选取位置。“考虑氚的大小”用氚的电荷尺寸把梯度在三维空间平均，得到权重 W。“加强表面选择”把这份 W 换成 W²。它们用来检查模型对空间偏好的敏感程度，实验没有给出这些概率。</p>
+          <p>换 R 代表换入射轨道的最近距离，不能把它直接当作探测器角度。下方的实验对照要合并不同 R 的贡献，保持“考虑氚的大小”这套条件。</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="bridge" class="chapter" aria-labelledby="bridge-title">
+      <div class="chapter-head"><div class="step">02</div><div>
+        <h2 id="bridge-title">怎样从同一个波函数得到两个量？</h2>
+        <p>如果把粒子的每个位置都固定下来，就不能同时给它精确的动量。这里保留算 <i>d</i> 需要的距离，把沿圆周的角度留给动量计算。</p>
+      </div></div>
+      <div class="plate circle-grid">
+        <figure class="ring-figure">
+          <svg id="ring" role="img" aria-label="俯视几何示意，出口连线转动时长度 D 不变，切线方向随之转动" viewBox="0 0 456 274"></svg>
+          <label for="rotation">转动出口连线 <output id="rotation-label" for="rotation"></output></label>
+          <input id="rotation" type="range" min="-52" max="52" value="26" step="1">
+          <figcaption>出口相对坐标的平面示意，省略第三个方向。箭头只表示取动量的方向。滑动用于看几何，不会改变上图数据。</figcaption>
+        </figure>
+        <div class="explain">
+          <h3>一圈上各点的 d 相同</h3>
+          <p>保持入口距离不变，转动出口连线。每个方向上，α 和 t 在锂核里的摆法不同，波函数的振幅也不同。</p>
+          <h3>沿圆周的变化给出切向动量</h3>
+          <p>把这一圈的波分解为不同的波动模式。同一圈上，变化越快的模式对应越大的切向动量。把各圈的结果按出现概率相加，就得到第一节的分布。</p>
+          <h3>还缺一步才能预言实验谱</h3>
+          <p>内部动量描述 α 相对 t 的运动。实验看到的是转移后飞出的 α。我们先试着让内部动量的一个分量等量传给出口，再用实验检查。</p>
+        </div>
+      </div>
+      <details>
+        <summary>看推导 · 哪个动量可以和精确的 d 一起算？</summary>
+        <div class="prose">
+          <p>令 <b>s</b> 从 t 指向 α，<b>R</b> 从靶心指向锂核。按质量数近似，<b>D</b> = c<b>R</b> + β<b>s</b>，c = 93/96，β = 1 − 4c/7。入口坐标系的 x 轴沿 <b>R</b>，y 轴沿入射切线。若直接取固定方向的动量 pᵧ，量子力学给出 [d, pᵧ] = iℏβ²sᵧ / D，通常不为零。</p>
+          <p>改用平移后的坐标 <b>u</b> = <b>s</b> + c<b>R</b> / β。在入射平面内记 <b>u</b> 的投影长度为 ρ、方位角为 φ，高度为 h。于是 D = β√(ρ² + h²)，与 φ 无关。沿方位角的内部动量 q = −iℏ ∂φ / ρ 与 d 对易。这里取的是随方位转动的一个内部动量分量。它和固定的 pᵧ 有区别。</p>
+          <p>把未极化 p 波写成三个实分量 F(s) sᵢ / s。用 √W 乘在各分量上，再沿 φ 进行傅里叶分解。模式 m 对应 q = mℏ/ρ，各分量的模平方相加。m 是绕平移轴的整数模式，与剩余核自旋无关。对每个 R 分别归一化，空间权重只计算一次。</p>
+        </div>
+      </details>
+      <details>
+        <summary>一个反例 · 完全相同的空间分布，为什么动量宽度还能改变？</summary>
+        <div class="prose">
+          <p>波函数有振幅，也有相位。空间概率只看模平方。沿圆周做分解时，相位的变化也会影响动量。默认假定转移只改变振幅，不额外改变相位。</p>
+          <p id="phase-test"></p>
+          <p>这里有个限制。若从三个实振幅出发，只给它们加同一个相位 χ，动量方差会增加 ℏ² Var[(∂χ/∂φ)/ρ]。这一项只能大于或等于零。因此只改这种相位，无法把算出的宽度压到旧拟合值。</p>
+          <p>这个检验只是在筛选振幅上加 exp(iκs)，κ 取自 α–t 分离能，反向相位有相同的展宽效果。它用来展示解不唯一，没有用实验拟合该相位。相同的空间分布不能独自确定出口动量。</p>
+        </div>
+      </details>
+    </section>
+    <section id="test" class="chapter" aria-labelledby="test-title">
+      <div class="chapter-head"><div class="step">03</div><div>
+        <h2 id="test-title">打乱配对后，谱形会变吗？</h2>
+        <p>保持入射条件和空间选择相同。对照组在相近的 R 内交换动量，保留整批动量值，只打乱它们与构型的配对。用 <a href="https://arxiv.org/pdf/2110.01021#page=4" target="_blank" rel="noopener noreferrer">Pandit 等人的图 4(b–d)</a> 做检验。</p>
+      </div></div>
+      <div class="plate">
+        <div class="plate-bar">
+          <span class="plate-title">⁷Li + ⁹³Nb　24 MeV（实验室系）</span>
+          <label class="inline-field" for="model">试算方法
+            <select id="model">
+              <option value="joint">保留位置与动量的配对</option>
+              <option value="shuffle">打乱配对</option>
+              <option value="dwidth">只用 R 和 d 查宽度</option>
+              <option value="constant_q">所有构型共用新宽度</option>
+              <option value="spectator">α 不受额外冲量</option>
+              <option value="old">固定动量宽度</option>
+            </select>
+          </label>
+        </div>
+        <div class="description-row"><p id="model-explain"></p>
+          <button type="button" class="flip-method" id="flip-method">试试打乱配对</button>
+        </div>
+        <div class="spectral">
+          <figure class="motion-plot">
+            <div class="head-line">
+              <h3>激发能谱</h3>
+              <div class="switches" role="group" aria-label="α 实验室出射角">
+                <button type="button" data-detector="35" aria-pressed="false">35°</button>
+                <button type="button" data-detector="45" aria-pressed="false">45°</button>
+                <button type="button" data-detector="70" aria-pressed="true">70°</button>
+              </div>
+            </div>
+            <div class="motion-legend"><span class="swatch dots">论文读图</span><span class="swatch solid" id="method-label">保留配对</span><span class="swatch dashed" id="old-label">固定宽度</span></div>
+            <svg id="ex-chart" class="plot-ex" role="img" aria-label="模型与论文实验点在共同能窗的激发能分布"></svg>
+            <figcaption>13–26 MeV 内每格 1 MeV，点位在各格中心，连线辅助阅读。每组面积归一到 100%，不比较绝对截面。</figcaption>
+          </figure>
+          <div class="window-info">
+            <h3 id="angle-heading">70° 的读数</h3>
+            <table class="motion-table"><caption class="sr-only">共同能窗内重心和标准差，单位 MeV</caption>
+              <thead><tr><th>来源</th><th>重心 / MeV</th><th>谱宽 / MeV</th></tr></thead>
+              <tbody id="observations"></tbody>
+            </table>
+            <h3 class="w-head">还有多少事件在图外？</h3>
+            <div class="fraction" id="window-bar" aria-hidden="true"></div>
+            <p class="small" id="window-info"></p>
+            <p class="small">只统计该角度窗内通过物理筛选的模拟事件。这一比例不能当作探测效率。</p>
+          </div>
+        </div>
+        <p class="result-strip" id="ex-reading" aria-live="polite"></p>
+      </div>
+
+      <div class="stats-title"><h3>三个角度放在一起看</h3>
+        <p>从 35° 变到 70°，实验读图的谱重心升高约 <strong>1.30 MeV</strong>。下面的两列平均误差都取三个角度的绝对差，越小越好。</p>
+      </div>
+      <table class="motion-table compare">
+        <caption class="sr-only">谱重心的变化与三个角度的平均绝对误差，单位 MeV</caption>
+        <thead><tr><th>计算方案</th><th>重心升幅<br>MeV</th><th>重心误差<br>MeV</th><th>谱宽误差<br>MeV</th></tr></thead>
+        <tbody id="aggregate"></tbody>
+      </table>
+      <p class="motion-copy"><strong>从固定宽度换成按构型配对，三个角度的谱宽平均绝对误差从 0.41 降到 0.17 MeV，重心平均绝对误差从 0.63 增到 0.68 MeV。</strong> 打乱配对后，谱宽也很接近实验。因此，不能单凭谱宽改善就认定是构型与动量的配对起了作用。</p>
+      <details>
+        <summary>打乱配对的效果大吗？换一种评价方式呢？</summary>
+        <div class="prose">
+          <p>在 0.05 fm 宽的入口距离小区间里随机交换动量。保留配对与打乱配对的谱宽误差分别约 0.17 和 0.15 MeV。即使保持原配对，也没有让每个角度、每个指标都变好。</p>
+          <p>再看整条谱的差异。将两条归一化谱在 13 格上的概率差取绝对值，求和后除以 2，再对三个角度取平均。下表给出这个差异所占的百分比，越小越好。</p>
+          <table class="motion-table check-table">
+            <caption>改变一个条件后重新核对</caption>
+            <thead><tr><th>空间条件</th><th>保留配对</th><th>打乱配对</th></tr></thead>
+            <tbody id="robust"></tbody>
+          </table>
+          <p>默认条件下，9 次打乱的平均谱形差异各在 12.55%–13.10% 之间，保留配对为 12.00%。加强表面选择后，两种方法的先后次序会反过来。它们之间的差异受模型假设影响。</p>
+          <p>另一个检查在论文全部读图点上比较峰高归一的均方根误差。固定宽度约 0.155，保留配对约 0.225，特别是 35° 的偏差增大。两种检查使用的能区、权重和归一方式不同。当前结果不足以确认新方法全面更好。</p>
+        </div>
+      </details>
+      <details>
+        <summary>为什么内部动量宽度接近 90，原先拟合的出口宽度却只有 41 MeV/c？</summary>
+        <div class="prose">
+          <p>原先的 41.25 MeV/c 是拟合得到的出口动量宽度。这次的 q 描述筛选后的 α–t 内部运动，算出的宽度随构型而变。下面选择“等量传给出口”这一假设，把同一批模拟事件逐步筛选，逐列看 q 的标准差。</p>
+          <table class="motion-table">
+            <caption>保留配对的试算，单位 MeV/c</caption>
+            <thead><tr><th>角度</th><th>物理筛选后</th><th>再选角度</th><th>再选能窗</th></tr></thead>
+            <tbody id="gates"></tbody>
+          </table>
+          <p>不同探测角挑中了不同的轨道。相同的内部动量分布，经角度和能量选择后也会改变。上述数字只说明筛选有影响，不能把某个接近 41 的值当作对旧拟合的推导。</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="limits" class="chapter" aria-labelledby="limits-title">
+      <div class="chapter-head"><div class="step">04</div><div>
+        <h2 id="limits-title">能简化计算，还不能唯一确定出口动量</h2>
+        <p>在这套假设下，可先按 R 和 d 算好动量宽度，模拟时再查表。主计算中，三个角度的谱重心和谱宽与逐圈分解的结果各相差不到 0.01 MeV。这个数字只反映两种算法的一致程度，不能用来估计实验精度。</p>
+        <p>下一步需要约束转移时 α 得到的冲量，并考虑实际探测器和 γ 符合选择。暂时保留主模拟器现有算法。</p>
+      </div></div>
+      <details>
+        <summary>计算流程、参数与复算检查</summary>
+        <div class="prose">
+          <ol>
+            <li>沿用<a href="/research/geometry/#record">第一篇的入口抽样</a>。圆环面积和入口转移窗各计一次。使用 ⁷Li 的 α–t 基态重叠振幅及其符号，超过 6 fm 接库仑 p 波外解。另测 5 和 7 fm 拼接。未用铌靶数据调整参数。</li>
+            <li>固定 R，以 s²|F(s)|² 和空间权重抽内部位置。保留 ρ 和 h，在圆周上按模式概率抽一个有符号的 q。空间概率通过圆周边缘分布已计入，不能再乘一次。第一节的宽度由波函数导数独立计算，分布柱来自傅里叶分解。</li>
+            <li>转移模型试取 p = p₀ + q，p₀ = √(2μ出T入)。没有再叠加旧高斯展宽。另一项对照按 α 不受冲量的瞬时假设，在分解前乘入 exp[i(4/7)p入 sᵧ/ℏ]。两者都只用一个切向分量，忽略径向和另一切向动量。</li>
+            <li>角度与该方向的动量不能同时精确确定。为算角谱，固定 ρ 和 h 后，另外按空间概率抽方位角，假设它与模式独立。另检查把出口切向随连线转动，或省去偏转的做法。这几种半经典近似都不代表唯一的量子力学事件。</li>
+            <li>计算 E* = E入 + Q基态 − K出/D − p²/(2μ出)。保留 D &gt; 0、p ≥ 0、E* ≥ 0 的正出口能量事件，检查实验室系能量守恒。±2° 是比较用角窗，另测 ±1°、±3°。未折叠完整的 γ 符合响应。</li>
+          </ol>
+          <p id="calc-params"></p>
+          <p class="source-id" id="calc-stamp"></p>
+          <p class="source-id" id="node-stamp"></p>
+        </div>
+      </details>
+      <details>
+        <summary>文献给了哪些依据？</summary>
+        <div class="prose sources">
+          <p><a href="https://www.phy.anl.gov/theory/research/overlap_old/" target="_blank" rel="noopener noreferrer">Argonne 变分蒙特卡洛重叠表</a> 和 <a href="https://arxiv.org/pdf/1309.3794#page=5" target="_blank" rel="noopener noreferrer">Wiringa 等，第 5 页</a> 给出内部结构的依据。采用基态 α–t 相对 p 波和 Aat33 振幅。</p>
+          <p><a href="https://quantummechanics.ucsd.edu/ph130a/130_notes/node210.html" target="_blank" rel="noopener noreferrer">UCSD 角动量讲义</a> 说明方位角的整数模式。将坐标原点平移、选择绕新轴的切向分量属于本次推导。</p>
+          <p><a href="https://arxiv.org/pdf/nucl-th/0407026#page=4" target="_blank" rel="noopener noreferrer">Phys. Rev. C 70, 034609（2004），式 4–5</a> 展示空间选择和动量分解的关系。该文讨论中能剥离反应，没有给出本页的近势垒圆周模型。</p>
+          <p><a href="https://doi.org/10.1016/j.physletb.2021.136570" target="_blank" rel="noopener noreferrer">Pandit 等，2021，图 4(b–d)</a> 提供铌靶的三条激发能谱。实验参考取自原图数字化，非测量原表。空间权重和内部运动如何传到出口，仍然是待检验的假设。</p>
+        </div>
+      </details>
+      <div class="end-nav"><a href="/research/geometry/">← 第一篇　质心与反冲距离</a><a href="/research/">研究总览</a><a href="#start">回到开头 ↑</a></div>
+    </section>
+  </main>
+</body>
+</html>

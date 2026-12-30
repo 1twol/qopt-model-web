@@ -1,5 +1,5 @@
-import { deriveGeometry } from "./physics.js?v=63db71e-3";
-import { TRANSFER_TIME, renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=63db71e-3";
+import { deriveGeometry } from "./physics.js?v=research1-0";
+import { TRANSFER_TIME, renderImpactCurve, renderReactionAnimation, renderReactionDiagram } from "./diagram.js?v=research1-0";
 
 const bInput = document.querySelector("#impact-parameter");
 const dInput = document.querySelector("#recoil-distance");

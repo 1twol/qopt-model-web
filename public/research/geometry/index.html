@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>反冲距离 d 从哪里来？ · Qopt Model 研究记录</title>
+  <meta name="description" content="摆动锂核里的氚核和 α，观察两个质心的变化。对照三组铌靶数据，理解一个反冲距离为什么还不够。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/scripts/theme.js?v=research1-0"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=research1-0">
+  <link rel="stylesheet" href="/styles/research.css?v=research1-0">
+  <script type="module" src="/scripts/research.js?v=research1-0"></script>
+</head>
+<body class="research">
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Qopt Model 首页">
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a class="site-nav-link" href="/">转移图解</a>
+      <a class="site-nav-link" href="/mc/">蒙特卡洛模拟</a>
+      <a class="site-nav-link" href="/mc-test/">实验对照</a>
+      <a class="site-nav-link is-active" href="/research/" aria-current="page">研究记录</a>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="notebook">
+    <header class="opening">
+      <div class="kicker"><a href="/research/">← 研究总览</a><span>01 · 空间构型</span><a href="/research/motion/">下一篇　内部运动 →</a></div>
+      <h1>反冲距离 <i>d</i> 从哪里来？</h1>
+      <p>原模型需要先给定反冲距离 <i>d</i>。如果知道锂核里 α 粒子和氚核 t 的位置，能直接算出它吗？<br><strong>每种摆法都对应一个 <i>d</i>。要预测整条能谱，还得知道哪些摆法更容易发生转移。</strong></p>
+      <nav class="contents" aria-label="本页目录">
+        <a href="#geometry">01　摆一摆团簇</a>
+        <a href="#selection">02　比较空间分布</a>
+        <a href="#spectra">03　对照铌靶实验</a>
+        <a href="#record">方法与出处</a>
+      </nav>
+    </header>
+    <noscript>请在浏览器中启用 JavaScript 以操作质心图及查看计算结果。下方保留了研究结论和来源。</noscript>
+
+    <section id="geometry" aria-labelledby="one-title" class="chapter first">
+      <div class="chapter-head">
+        <div class="step">01</div>
+        <div><h2 id="one-title">固定锂核质心，转动两个团簇</h2>
+          <p>转移前量靶心到锂核质心的距离 <i>R</i>。转移后量新重核质心到 α 的距离 <i>D</i>。把两次量的结果相减，得到 <i>d</i> = <i>D</i> − <i>R</i>。两篇都从铌靶、<i>R</i> = 9.5 fm 的例子开始。</p>
+        </div>
+      </div>
+      <div class="plate">
+        <div class="plate-bar">
+          <div class="switches" role="group" aria-label="示意图和空间分布的靶核">
+            <button data-target="Nb93" aria-pressed="true">⁹³Nb 铌</button>
+            <button data-target="Bi209" aria-pressed="false">²⁰⁹Bi 铋</button>
+          </div>
+          <label class="inline-field">入口距离 R <select id="radius" aria-label="入口距离 R，单位飞米"></select></label>
+          <button type="button" id="reset" class="quiet">恢复示例</button>
+        </div>
+        <div class="scene-grid">
+          <figure class="scene">
+            <svg id="geometry-svg" viewBox="0 0 700 372" role="img" aria-labelledby="scene-title scene-description">
+              <title id="scene-title">转移瞬间的两个质心距离</title>
+              <desc id="scene-description">可使用右侧滑块调整氚核与 α 的间距和朝向。</desc>
+              <g id="drawing"></g>
+            </svg>
+            <figcaption class="scene-key"><span class="key-before">转移前 R</span><span class="key-after">转移后 D</span><span>小圆为位置标记，团簇半径未按比例绘制</span></figcaption>
+          </figure>
+          <div class="controls">
+            <div class="read-d">
+              <div>这一个构型的 <i>d</i> = <i>D</i> − <i>R</i></div>
+              <output id="distance" for="gap phi radius" aria-live="polite"></output>
+              <span id="subtraction"></span>
+            </div>
+            <label class="slider-title" for="gap"><span>团簇间距 <i>s</i></span><output id="s-value" for="gap"></output></label>
+            <input type="range" id="gap" min="2.5" max="9" value="5" step=".1">
+            <label class="slider-title" for="phi"><span>内部朝向 <i>φ</i></span><output id="phi-value" for="phi"></output></label>
+            <input type="range" id="phi" min="0" max="180" value="0" step="1">
+            <div class="presets" role="group" aria-label="内部朝向预设">
+              <button data-phi="0" aria-pressed="true">t 在近侧</button><button data-phi="90" aria-pressed="false">横放</button><button data-phi="180" aria-pressed="false">α 在近侧</button>
+            </div>
+            <p class="hint">也可以直接拖图中的 α。φ 描述核内的方向，和探测器角度是两个量。</p>
+          </div>
+        </div>
+        <dl class="measurements">
+          <div><dt>旧靶心到氚核 <i>x</i></dt><dd id="x-length"></dd></div>
+          <div><dt>旧靶心到 α <i>y</i></dt><dd id="y-length"></dd></div>
+          <div><dt>靶端质心移动量</dt><dd id="shift"></dd></div>
+        </dl>
+      </div>
+      <p class="insight" id="position-note"></p>
+      <p class="bridge"><strong>这个距离为什么会影响激发能？</strong> 反应能量有一部分留在重核内部，形成激发能 E*。固定同一条入射轨道和转移后的局域动能时，d 越大，α 和重核相距越远，库仑势能越小，留给重核内部的能量就越多。真实的事件还会有不同的动能和方向。</p>
+      <details>
+        <summary>为什么要算两端的质心？</summary>
+        <div class="prose">
+          <p>想象把这一瞬间拍成照片，所有粒子都停在原位。先把 α 和 t 圈成一组，再把 t 改圈进靶核那一组。总质心保持不动，变的是每组的质心。首页图解着重画出轻端的位移，这里还算上了靶端的小修正。</p>
+          <p>把旧靶心设为原点，向量 <b>R</b> 指向锂核质心，<b>s</b> 从 t 指向 α。用质量数近似质量。α 和 t 的质量比是 4∶3，两者距锂核质心分别是 3s/7 和 4s/7。</p>
+          <div class="math">氚核位置　<b>x</b> = <b>R</b> − 4<b>s</b>/7<br>α 的位置　<b>y</b> = <b>R</b> + 3<b>s</b>/7<br>新重核质心　<b>h</b> = 3<b>x</b>/(A + 3)<br>两端距离差　<i>d</i> = |<b>y</b> − <b>h</b>| − |<b>R</b>|</div>
+          <p>当靶、t、α 依次共线时，<i>d</i> = 3s/7 − 3x/(A + 3)。在上方选择“t 在近侧”即可复算。1 fm 是 10⁻¹⁵ 米。</p>
+          <p><strong>这条推导能走到哪里？</strong> 它给出同一时刻的距离差。要把它直接用作入射、出射两条轨道的最近距离差，还要假设转移时两边恰好都处在转向点。若已有径向速度，就要分别求两条轨道的最近点。</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="chapter" id="selection" aria-labelledby="two-title">
+      <div class="chapter-head"><div class="step">02</div>
+        <div><h2 id="two-title">哪些构型更容易发生转移？</h2>
+          <p>同一种摆法要同时满足两个条件。它在锂核里有机会出现，而且有利于氚转移。这里保留同一套锂核结构，只改第二个条件，看看平均距离怎样变化。</p>
+        </div>
+      </div>
+      <div class="plate">
+        <div class="plate-bar">
+          <div class="plate-title" id="distribution-title">空间构型的相对占比</div>
+          <div class="inline-field"><span id="fixed-R"></span><a href="#geometry">换靶或 R ↑</a></div>
+        </div>
+        <div class="choice-grid">
+          <div class="method-list" role="group" aria-label="空间权重，选一项与上一项比较">
+            <div class="table-head"><span>选择一项查看变化</span><span>平均 d / fm</span></div>
+            <button data-mode="random" aria-pressed="false"><span>不挑朝向</span><strong></strong></button>
+            <button data-mode="point" aria-pressed="false"><span>看 t 中心离靶面多近</span><strong></strong></button>
+            <button data-mode="finite" aria-pressed="true"><span>考虑 t 自身的大小</span><strong></strong></button>
+            <button data-mode="finite_out" aria-pressed="false"><span>再要求 α 倾向外侧</span><strong></strong></button>
+            <p class="method-explain" id="method-explain"></p>
+          </div>
+          <figure class="sp-plot">
+            <div class="legend"><span id="legend-s-current" class="key-after"></span><span id="legend-s-other" class="key-before"></span></div>
+            <svg id="s-chart" class="chart" role="img" aria-label="不同构型在各个团簇间距区间的占比"></svg>
+            <figcaption id="s-caption"></figcaption>
+          </figure>
+        </div>
+        <dl class="measurements" id="fractions">
+          <div><dt>平均团簇间距 <i>s</i></dt><dd id="avg-s"></dd></div>
+          <div><dt>间距达到 7 fm 的占比</dt><dd id="s-tail"></dd></div>
+          <div><dt>α 比锂核质心更远的占比</dt><dd id="y-out"></dd></div>
+        </dl>
+      </div>
+      <p class="insight" id="population-note" aria-live="polite"></p>
+      <details>
+        <summary>怎么从“有利的摆法”算成一条分布？</summary>
+        <div class="prose">
+          <ol>
+            <li>先取锂核内 α 与 t 的相对运动波函数。按 <i>s</i>²|<i>F</i>(<i>s</i>)|² d<i>s</i> 计算间距权重。未极化时让 cos φ 在 −1 到 1 之间均匀，三维朝向才均匀。</li>
+            <li>用靶电荷分布的边缘代表靶面。定义 f(r) = 1 / {1 + exp[(r − C)/a]}，表面权重 W = 4f(1−f)。C 为半密度半径，a 描述边缘厚度。<span id="surface-values"></span></li>
+            <li>把氚看成有大小的团簇，在其中心附近按三维高斯分布对 W 取平均。α 外侧权重同理，用 1 减去 α 范围内的平均 f。电荷半径在这里给出长度尺度，真实的转移强度和吸收还要由反应动力学决定。</li>
+            <li>固定每个 R，乘完所选权重后分别归一化。上图由 0.0125 fm 的间距网格和 960 个 cos φ 分区求和。7 fm 只是对照长尾的标尺，计算时保留更短和更长的构型。</li>
+          </ol>
+          <p><strong>为什么 α 的附加条件影响小？</strong> 由质心式可得 4y² + 3x² = 7R² + 12s²/7。当 x ≤ R 时，一定有 y ≥ R。偏向近侧的 t 已经让许多 α 处在外侧。它们飞出去后能否被探测器看到，仍是另一个问题。</p>
+          <p id="sensitivity-note"></p>
+        </div>
+      </details>
+      <details>
+        <summary>α 和 t 的内部运动可以叫“费米运动”吗？</summary>
+        <div class="prose">
+          <p>可以。在锂核自身的质心系里，α 和 t 的总动量为零，各自的动量却可以不为零。<a href="https://www.iris.unict.it/retrieve/dfe4d227-39b2-bb0a-e053-d805fe0a78d9/pub128.pdf#page=2" target="_blank" rel="noopener noreferrer">有些团簇反应论文</a>把这类内部运动称为费米运动。这里写作“α–t 内部相对运动”，可以避免把它和单个核子在费米气体中的动量分布混在一起。</p>
+          <p>这轮只用内部波函数算<strong>位置的权重</strong>。另一个量是转移后 α 与重核之间的相对动量。它的展宽沿用原有经验值，没有再加一份独立的内部随机动量。两者之间如何关联还需要检验。</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="spectra" class="chapter" aria-labelledby="three-title">
+      <div class="chapter-head"><div class="step">03</div>
+        <div><h2 id="three-title">能解释铌靶实验的谱形吗？</h2>
+          <p>实验探测到 α 的能量与出射角，就能在二体转移假设下用能量和动量守恒反推重核激发能。我们用 <a href="https://arxiv.org/pdf/2110.01021#page=4" target="_blank" rel="noopener noreferrer">Pandit 等人的图 4(b–d)</a> 检验计算。下图固定 ⁷Li + ⁹³Nb → α + ⁹⁶Mo*，实验室系束流能量为 24 MeV。</p>
+          <p>先看谱重心，也就是激发能的平均值。再看谱宽，也就是能量围绕平均值分散的程度，这里用标准差表示。</p>
+        </div>
+      </div>
+      <p class="finding"><strong>与只看氚中心相比，考虑氚的大小使三条谱的重心都向低能移动了约 0.2 MeV。</strong> 可是从 35° 换到 70°，重心升高了多少？论文读图约 1.30 MeV，考虑氚大小的模型约 2.84 MeV。整体平移还解释不了这个差距。</p>
+      <div class="plate">
+        <div class="plate-bar">
+          <label class="inline-field mode-field">计算条件
+            <select id="spectral-mode">
+              <option value="orbit">原经验距离模型</option>
+              <option value="random">不挑朝向</option>
+              <option value="point">只看 t 的中心</option>
+              <option value="finite" selected>考虑 t 的大小</option>
+              <option value="finite_out">再加 α 外侧权重</option>
+              <option value="finite_equalT">有限尺寸，关掉动量展宽</option>
+              <option value="finite_axis">有限尺寸，忽略方向偏转</option>
+            </select>
+          </label>
+          <div class="legend"><span class="key-after">模型计算</span><span class="key-data">论文读图</span></div>
+        </div>
+        <div class="results-grid">
+          <figure>
+            <h3>角度改变，谱的重心移动多少？</h3>
+            <svg class="chart" id="rise-chart" role="img" aria-label="35、45、70 度下论文与模型的激发能平均值"></svg>
+            <figcaption id="rise-note" aria-live="polite"></figcaption>
+          </figure>
+          <figure>
+            <div class="sub-row"><h3>同一角度下，谱有多宽？</h3>
+              <div class="switches" role="group" aria-label="出射 α 实验室角度">
+                <button data-angle="35" aria-pressed="false">35°</button><button data-angle="45" aria-pressed="true">45°</button><button data-angle="70" aria-pressed="false">70°</button>
+              </div>
+            </div>
+            <svg class="chart" id="spectrum" role="img" aria-label="相同能窗内的铌靶激发能分布"></svg>
+            <figcaption id="shape-note"></figcaption>
+          </figure>
+        </div>
+        <div class="comparison-footer">
+          <p id="gate-note"></p>
+          <p>只比较 13–26 MeV 内的形状。重心是这个能窗内的加权平均值，宽度取标准差。分布图每格 1 MeV，各组面积归一到 100%。橙色点是按论文曲线读数重新分箱后的结果。</p>
+        </div>
+      </div>
+      <p class="insight" id="spectral-note"></p>
+      <details>
+        <summary>我想看具体数值，以及改变角度窗和能窗的结果</summary>
+        <div class="prose">
+          <p id="table-mode"></p>
+          <table class="num-table">
+            <caption>⁹⁶Mo* 激发能重心与标准差，单位 MeV</caption>
+            <thead><tr><th scope="col">α 角度</th><th scope="col">论文重心</th><th scope="col">模型重心</th><th scope="col">论文宽度</th><th scope="col">模型宽度</th></tr></thead>
+            <tbody id="numbers"></tbody>
+          </table>
+          <p>图 4 的红色点来自 α–γ 符合测量。35°、45°、70° 分别读出 42、40、34 点，取三组都有数据的共同区间，点间线性插值。论文没有直接列出这里的重心。模型取 ±2° 角度窗，先按 0.5 MeV 分箱，再按同一能窗积分。</p>
+          <table class="num-table">
+            <caption>稳健性检验 · 固定有限尺寸方案，表中为 70° 减 35° 的重心变化</caption>
+            <thead><tr><th scope="col">能窗 / MeV</th><th scope="col">读图 / MeV</th><th scope="col">计算 / MeV</th><th scope="col">复算范围 / MeV</th></tr></thead>
+            <tbody id="windows"></tbody>
+          </table>
+          <p>复算另用 60 万个抽样点，把角度窗改成 ±1°、±2°、±3°。范围反映计算设置的变化，不代表实验误差。当前没有模拟探测器响应、退激后的剩余核选择和 γ 符合效率。已有工作看过这些数据，因此本次只能作为对照。</p>
+        </div>
+      </details>
+      <details>
+        <summary>把 2.84 MeV 拆开，会发现什么？</summary>
+        <div class="prose">
+          <p>下面只看考虑 t 大小的计算。把相同束流下的事件按出射角分组。35° 组的平均入口距离约 14 fm，70° 组约 10 fm。两组对应不同的运动状态。</p>
+          <table class="num-table">
+            <caption>模型中通过 13–26 MeV 筛选的事件，直接逐个取平均</caption>
+            <thead><tr><th scope="col">角度</th><th scope="col">平均 R / fm</th><th scope="col">R 中间 80% / fm</th><th scope="col">平均 d / fm</th></tr></thead>
+            <tbody id="selection-table"></tbody>
+          </table>
+          <div class="math"><i>E*</i> = Q<sub>gg</sub> + V<sub>入</sub> − V<sub>出</sub> + (T<sub>入</sub> − T<sub>出</sub>)</div>
+          <p id="accounting"></p>
+          <p>各项来自同一批事件，只是把能量守恒式展开。改变一条假设后，进入角度窗的事件也会变，不能把某一项直接删掉就当成新预测。逐个事件取平均和从分箱曲线读重心之间有少量差异。</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="record" class="chapter" aria-labelledby="four-title">
+      <div class="chapter-head"><div class="step">04</div>
+        <div><h2 id="four-title">这一步决定了什么？</h2>
+          <p>质心几何可以检查给定构型的距离。仅靠调整空间选择，还没有解释谱重心随角度变化过快的问题。<a href="/research/motion/">第二篇继续检查哪些谱宽能由内部运动解释。</a></p>
+        </div>
+      </div>
+      <details>
+        <summary>抽样、筛选和参数记录</summary>
+        <div class="prose">
+          <p>这次只改空间选取的规则，没有用铌靶重新定参数。旧经验模型取 D = R√(μ入/μ出) 加一个标准差为 1.48625 fm 的高斯偏移量。其余方案用团簇构型算出 D，不再叠加这份距离宽度。</p>
+          <ol>
+            <li>先按入射圆环面积乘原有转移窗抽 R。圆环面积为 2πb db，b 是碰撞参数。设 u = R − r₀(7¹ᐟ³ + A¹ᐟ³)，转移窗为 exp[−2κ max(u, 0)] / [1 + exp(−u/a)]，这里的 a 是入口窗宽度。</li>
+            <li>在该 R 上抽团簇间距和方向。以 α 外侧权重做接受筛选时，只重抽内部构型，保留原 R。上一步的入口面积和转移窗都只用一次。</li>
+            <li>假定瞬间出射方向为局域切向，随两端连线一起旋转。p₀ = √(2μ出T入)，在 p₀ 上叠加既有的出口相对动量展宽。关闭时 T出 = T入。保留 D &gt; 0、p ≥ 0、总出口相对能量为正且 E* ≥ 0 的事件，逐个检查能量守恒。</li>
+            <li>把模型与实验读图限制在同一能窗内。当前只比较形状，不能把各组归一化后的面积当作绝对截面。</li>
+          </ol>
+          <p id="params"></p>
+          <p class="source-id" id="version"></p>
+        </div>
+      </details>
+      <details>
+        <summary>论文和计算各自提供了什么？</summary>
+        <div class="prose sources">
+          <p><a href="https://doi.org/10.1016/0370-2693(73)90297-9" target="_blank" rel="noopener noreferrer">Schiffer 等，1973，式 1–3</a>　近势垒转移时质心变化与最佳 Q 的关系。该文研究了其他反应体系，这里的 α–t 几何由质量数另算。</p>
+          <p><a href="https://doi.org/10.1103/PhysRevLett.122.102501" target="_blank" rel="noopener noreferrer">Cook 等，PRL 122，102501（2019），图 1(b)</a>　铋靶 α 能角关系是研究动机。图中没有直接测量 α 与 t 的间距。</p>
+          <p><a href="https://www.phy.anl.gov/theory/research/overlap_old/li7.at" target="_blank" rel="noopener noreferrer">Argonne 的 ⁷Li 基态重叠表，Aat33</a>　内部结构取自变分蒙特卡洛计算。6 fm 以外接库仑 p 波外解，另检查 5 和 7 fm 拼接。远端形状存在模型依赖。</p>
+          <p><a href="https://discovery.phys.virginia.edu/research/groups/ncd/dldata/1987_source.pdf#page=13" target="_blank" rel="noopener noreferrer">De Vries 等，1987，表 I</a>　给出铌、铋的电荷分布。<a href="https://arxiv.org/pdf/1502.04682#page=2" target="_blank" rel="noopener noreferrer">Ekström 等，2015，表 I</a>　提供 t 和 α 的电荷半径参考值。高斯卷积和表面权重是本研究的试探假设。</p>
+          <p><a href="https://arxiv.org/pdf/2110.01021#page=4" target="_blank" rel="noopener noreferrer">Pandit 等，2021，图 4(b–d)</a>　铌靶实验谱用于第三节。论文另有一步转移理论计算，本页的模型曲线由我们自己的简化方法计算。</p>
+        </div>
+      </details>
+      <div class="end-nav"><a href="#geometry">回到质心图 ↑</a><a href="/research/">回到研究总览</a><a href="/research/motion/">下一篇　反冲距离与费米运动 →</a></div>
+    </section>
+  </main>
+  <footer class="site-footer"><span>Qopt Model / 研究记录</span><span>空间构型试算 · 未替换模拟器</span></footer>
+</body>
+</html>

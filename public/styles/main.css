@@ -92,6 +92,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .site-nav-link:hover { color: var(--accent); }
 .site-nav-link.is-active { color: var(--accent); border-color: currentColor; font-weight: 600; }
+@media (min-width: 721px) and (max-width: 920px) {
+  .site-header { gap: 18px; }
+  .site-nav { gap: 16px; }
+  .site-header .site-nav-link { font-size: 15px; }
+}
+@media (max-width: 370px) {
+  .site-header .site-nav-link { font-size: 13.5px; }
+}
 .theme-toggle {
   display: grid;
   place-items: center;

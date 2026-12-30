@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>从锂核内部看激发能谱 · Qopt Model 研究记录</title>
+  <meta name="description" content="从质心位置和团簇相对运动出发，看反冲距离与动量展宽如何影响铌靶激发能谱，并与论文的三个角度读数对照。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script src="/scripts/theme.js?v=research1-0"></script>
+  <link rel="stylesheet" href="/styles/main.css?v=research1-0">
+  <link rel="stylesheet" href="/styles/research.css?v=research1-0">
+  <link rel="stylesheet" href="/styles/overview.css?v=research1-0">
+  <script type="module" src="/scripts/overview.js?v=research1-0"></script>
+</head>
+<body class="research">
+  <header class="site-header">
+    <a class="wordmark" href="/" aria-label="Qopt Model 首页">
+      <svg class="brand-orbit" width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 24Q22 25 33 4M21 23L30 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><circle cx="24" cy="15" r="3.8" fill="currentColor" stroke="var(--page)" stroke-width="1.5"/></svg>
+      <span>Qopt Model</span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a class="site-nav-link" href="/">转移图解</a>
+      <a class="site-nav-link" href="/mc/">蒙特卡洛模拟</a>
+      <a class="site-nav-link" href="/mc-test/">实验对照</a>
+      <a class="site-nav-link is-active" href="/research/" aria-current="page">研究记录</a>
+    </nav>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/>
+      </svg>
+    </button>
+  </header>
+
+  <main class="notebook overview">
+    <div class="reading-grid">
+      <div class="starting-point">
+        <header>
+          <div class="kicker"><span>研究总览</span><span>⁷Li 直接氚转移</span></div>
+          <h1>从锂核内部看激发能谱</h1>
+          <p>把锂核 ⁷Li 看成 α 粒子和氚核 t。靶核接走 t，α 飞出。测量 α 的能量和角度，就能在二体反应假设下推算新重核的激发能。</p>
+          <p>重复很多次，会得到一条有宽度的能谱。<strong>锂核里两个团簇的位置和运动，能解释这条谱有多宽、中心在哪里吗？</strong></p>
+        </header>
+        <nav class="reading-order" aria-label="两篇研究记录">
+          <a href="/research/geometry/">
+            <span class="article-index">01</span>
+            <span><strong>先看位置　反冲距离从哪里来？</strong>
+              <span class="hint-line">转动 α 和 t，量一量转移前后质心间距的变化。</span>
+            </span>
+            <span class="goto" aria-hidden="true">→</span>
+          </a>
+          <a href="/research/motion/">
+            <span class="article-index">02</span>
+            <span><strong>再看运动　动量展宽能算出来吗？</strong>
+              <span class="hint-line">按距离分组看动量分布。打乱配对，再看能谱的变化。</span>
+            </span>
+            <span class="goto" aria-hidden="true">→</span>
+          </a>
+        </nav>
+      </div>
+      <section class="comparison" aria-labelledby="comparison-title">
+        <div class="compare-top">
+          <h2 id="comparison-title">和实验比一比</h2>
+          <div class="metric-toggle" role="group" aria-label="选择比较指标">
+            <button type="button" data-measure="sd" aria-pressed="true">谱宽</button>
+            <button type="button" data-measure="mean" aria-pressed="false">谱重心</button>
+          </div>
+        </div>
+        <p class="case-id">⁷Li + ⁹³Nb → α + ⁹⁶Mo*　实验室系 24 MeV</p>
+        <figure>
+          <p class="read-chart">蓝色虚线固定动量宽度，绿色实线让它随构型变化。哪条线更接近橙色实验点？</p>
+          <div class="compare-key">
+            <span class="observed">论文读图</span>
+            <span class="baseline">固定动量宽度</span>
+            <span class="paired">按构型配对</span>
+          </div>
+          <svg id="comparison-plot" role="img" aria-label="三个出射角的能谱对照"></svg>
+          <figcaption id="comparison-result" aria-live="polite" aria-atomic="true"></figcaption>
+        </figure>
+        <noscript>切换图表需要 JavaScript。三个角度的谱宽平均绝对误差由 0.41 降至 0.17 MeV，重心平均绝对误差由 0.63 增至 0.68 MeV。</noscript>
+        <a class="spectrum-link" href="/research/motion/#test">逐个角度看完整的能谱对照 →</a>
+      </section>
+    </div>
+    <section class="overview-conclusion" aria-labelledby="takeaway-title">
+      <h2 id="takeaway-title">现在能解释到哪一步？</h2>
+      <div>
+        <p><strong>位置决定了每种构型的反冲距离。</strong>选定内部波函数和空间筛选方式后，还能估计这组构型的内部运动范围。把内部动量按原值传给出口，是这次单独检验的假设。</p>
+        <p><strong>谱宽更接近实验，重心随角度上升得仍然太快。</strong>打乱构型与动量的配对也能算出相近的谱宽，现有结果还不能确定改善来自配对本身。站内模拟器保留原算法。</p>
+      </div>
+    </section>
+    <details class="overview-notes">
+      <summary>各角度数值、比较方法与出处</summary>
+      <div class="reader-notes">
+        <div>
+          <p>橙色圆点来自 <a href="https://arxiv.org/pdf/2110.01021#page=4" target="_blank" rel="noopener noreferrer">Pandit 等，2021，图 4(b–d)</a>。按图中数据计算平均值和标准差，原论文未直接列出这张表。图中连线仅方便观察变化趋势。</p>
+          <p>两组计算使用相同的空间选择。固定组给所有构型相同的出口动量宽度，配对组按构型抽取一份内部切向动量并加到出口中心动量上。<a href="/research/motion/#bridge">查看推导</a></p>
+          <p>共同能窗为 13–26 MeV。模拟取标称角度 ±2°，未模拟实验的 α–γ 符合条件和探测效率。三个角度等权计算平均绝对误差。<a href="/research/motion/#limits">查看假设和局限</a></p>
+          <p>汇总版本 b5b67a5 · motion.json · motion-build.mjs</p>
+        </div>
+        <table>
+          <caption>激发能谱的读数，单位 MeV</caption>
+          <thead><tr><th scope="col">角度</th><th scope="col">来源</th><th scope="col">谱宽</th><th scope="col">重心</th></tr></thead>
+          <tbody id="overview-values"></tbody>
+        </table>
+      </div>
+    </details>
+  </main>
+</body>
+</html>

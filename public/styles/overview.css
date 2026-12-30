@@ -1,0 +1,106 @@
+/* The overview introduces the two notes without applying their chart layouts. */
+.overview { padding-top:clamp(32px,3vw,50px); padding-bottom:52px; }
+.reading-grid { display:grid; grid-template-columns: minmax(0,.96fr) minmax(0,1.11fr); align-items:center; gap:clamp(30px,4.4vw,72px); }
+.starting-point h1 { font-size:clamp(33px,3.18vw,47px); letter-spacing:-.04em; }
+.starting-point header p { margin-top:16px; }
+.starting-point .kicker { margin-bottom:10px; }
+.reading-order { margin-top:28px; border-bottom:1px solid var(--line); }
+.reading-order a {
+  display:grid; grid-template-columns: auto 1fr auto; align-items:baseline;
+  column-gap:16px; padding:19px 0; border-top:1px solid var(--line); text-decoration:none;
+}
+.reading-order .article-index { color:var(--graph); font:500 15px var(--mono); }
+.reading-order .goto { align-self:center; font-size:23px; line-height:1; }
+.reading-order strong { font-size:18px; color:var(--graph); line-height:1.5; }
+.reading-order a:is(:focus-visible,:hover) strong { text-decoration:underline; }
+.hint-line { display:block; margin-top:4px; color:var(--muted); font-size:15px; line-height:1.65; }
+.comparison { min-width:0; padding:24px 28px; background:var(--surface); border:1px solid var(--line); border-radius:14px; }
+.compare-top { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+.comparison h2, .overview-conclusion h2 { font-size:23px; }
+.comparison .case-id { margin-top:6px; font-size:14px; }
+.metric-toggle { display:flex; padding:3px; gap:2px; background:var(--surface-raised); border-radius:8px; }
+.metric-toggle button { padding:7px 14px; font-size:14px; color:var(--muted); border-radius:6px; }
+.metric-toggle button[aria-pressed="true"] { background:var(--graph); color:var(--surface); font-weight:600; }
+.metric-toggle button:not([aria-pressed="true"]):hover { text-decoration:underline; }
+.comparison .read-chart { margin-top:12px; font-size:14px; line-height:1.6; }
+.compare-key { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:14px; margin:12px 0 8px; }
+.compare-key span { display:flex; gap:8px; align-items:center; font-weight:500; }
+.compare-key span::before { content:""; width:9px; height:9px; flex-shrink:0; display:block; background:currentColor; }
+.compare-key .observed::before { border-radius:50%; }
+.compare-key .baseline::before { border:2px solid currentColor; background:var(--surface); }
+.compare-key .paired::before { transform:rotate(45deg); width:8px; height:8px; }
+.comparison .baseline { color:var(--blue); }
+.comparison .observed { color:var(--data); }
+.comparison .paired { color:var(--graph); }
+#comparison-plot { display:block; width:100%; height:252px; }
+#comparison-plot text { font-size:13px; fill:var(--muted); }
+#comparison-plot .label-end { font:600 13px var(--mono); fill:currentColor; }
+#comparison-plot .guide { stroke:var(--line); stroke-width:1; }
+#comparison-plot .vertical { stroke-dasharray:2 5; }
+#comparison-plot polyline { fill:none; stroke:currentColor; stroke-width:2.4; }
+#comparison-plot .baseline polyline { stroke-dasharray:6 5; stroke-width:1.9; }
+#comparison-plot rect { stroke:currentColor; stroke-width:2; fill:var(--surface); }
+#comparison-plot :is(circle,path) { fill:currentColor; stroke:var(--surface); stroke-width:1.3; }
+.comparison figcaption { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; color:var(--muted); font-size:14px; line-height:1.65; }
+.comparison figcaption strong { display:flex; gap:0 12px; flex-wrap:wrap; font-size:17px; margin:6px 0 2px; }
+.comparison figcaption strong span { white-space:nowrap; }
+.spectrum-link { display:inline-block; margin-top:12px; font-size:15px; }
+.overview-conclusion { display:grid; grid-template-columns:minmax(246px,.44fr) 1fr; gap:32px; margin-top:46px; padding:30px 0; border-top:1px solid var(--line); }
+.overview-conclusion p+p,.reader-notes p+p { margin-top:10px; }
+.overview-notes { border-bottom:1px solid var(--line); }
+.reader-notes { display:grid; grid-template-columns:1.4fr 1fr; gap:42px; font-size:15px; padding:6px 0 28px; }
+.reader-notes table { width:100%; border-collapse:collapse; align-self:start; font-size:14px; }
+.reader-notes caption { text-align:left; padding-bottom:6px; color:var(--muted); }
+.reader-notes :is(th,td) { padding:4px 5px; text-align:right; white-space:nowrap; }
+.reader-notes :is(th,td):nth-child(2) { text-align:left; }
+.reader-notes th { font-weight:550; }
+.reader-notes tr:nth-child(3n+1) { border-top:1px solid var(--line); }
+@media(max-width:1080px){
+  .comparison { padding:22px; }
+  .reading-order a { column-gap:11px; }
+  .reading-order strong { font-size:17px; }
+}
+@media(max-width:915px){
+  .overview { max-width:780px; padding-top:32px; }
+  .reading-grid,.overview-conclusion,.reader-notes { grid-template-columns:1fr; }
+  .starting-point h1 { font-size:clamp(27px,7.5vw,40px); }
+  .reading-order { margin-top:20px; }
+  .reading-order a { padding:15px 0; }
+  .comparison { padding:22px 26px; }
+  .overview-conclusion { gap:12px; margin-top:28px; padding:24px 0; }
+  .reader-notes { gap:20px; }
+}
+@media(max-width:530px){
+  .overview { padding-top:24px; padding-bottom:28px; }
+  .starting-point header p { margin-top:10px; }
+  .reading-order a { gap:9px; }
+  .reading-order strong { font-size:16px; }
+  .reading-order .article-index { font-size:13px; }
+  .reading-order .goto { font-size:18px; }
+  .hint-line { font-size:14px; }
+  .reading-grid { gap:24px; }
+  .comparison { padding:15px 14px; }
+  .comparison h2,.overview-conclusion h2 { font-size:20px; }
+  .metric-toggle button { min-height:38px; padding:6px 12px; }
+  .compare-key { gap:6px 13px; font-size:12px; }
+  .compare-key span { gap:6px; }
+  .comparison .case-id { font-size:13px; }
+  .comparison figcaption strong { font-size:15px; }
+  .reader-notes table { font-size:13px; }
+  .reader-notes :is(th,td) { padding:6px 3px; }
+}
+@media(max-width:452px){
+  #comparison-plot { height:228px; }
+}
+@media(max-width:360px){
+  .starting-point h1 { font-size:26px; }
+  .overview .reading-order strong { font-size:15px; }
+  .reading-order a { column-gap:6px; }
+  .reading-order .goto { font-size:15px; }
+  .metric-toggle button { padding:6px 9px; font-size:13px; }
+  .comparison { padding:13px 10px; }
+  .comparison h2 { font-size:18px; }
+  .compare-key { gap:5px 10px; }
+  .compare-key span { gap:4px; }
+  .comparison .case-id { font-size:12px; }
+}
